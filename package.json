@@ -9,6 +9,7 @@
     "fmt": "vp fmt",
     "lint": "vp lint",
     "test": "vp test run",
+    "test:e2e": "pnpm --filter @scenom/web run test:e2e",
     "test:mutate": "pnpm -r --if-present run test:mutate",
     "spec:check": "quint typecheck spec/investigation_semantics.qnt && quint typecheck spec/epistemic_consistency.qnt",
     "spec:test": "quint test --backend=typescript spec/investigation_semantics.qnt && quint test --backend=typescript spec/epistemic_consistency.qnt",

@@ -5,4 +5,7 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   plugins: [cloudflare(), react(), tailwindcss()],
+  test: {
+    exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
+  },
 });

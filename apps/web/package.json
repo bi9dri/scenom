@@ -8,6 +8,7 @@
     "build": "vp build",
     "preview": "vp preview",
     "test": "vp test run",
+    "test:e2e": "playwright test",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.0",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

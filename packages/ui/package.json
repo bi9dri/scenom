@@ -10,10 +10,15 @@
     }
   },
   "scripts": {
-    "test": "vp test run"
+    "test": "vp test run",
+    "test:mutate": "mutator"
   },
   "dependencies": {
     "@scenom/ir": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1"
   },
   "peerDependencies": {
     "react": "^19.0.0"

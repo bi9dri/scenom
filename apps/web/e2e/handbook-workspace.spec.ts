@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('ScenoM handbook workspace', () => {
+  test('renders Silent Belfry without console errors and updates check badge when profile binding changes', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text());
+      }
+    });
+    page.on('pageerror', (err) => {
+      consoleErrors.push(err.message);
+    });
+
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { name: 'Silent Belfry', level: 1 })).toBeVisible();
+    await expect(page.locator('#check-chk_force_wedge')).toContainText(
+      '未割当: physical.athletics',
+    );
+
+    await page.getByRole('tab', { name: '能力プロファイル' }).click();
+    await page.locator('#bind-chk_force_wedge').selectOption('cap_athletic_force');
+
+    await expect(page.locator('#check-chk_force_wedge')).toContainText(
+      '筋力・運動 (physical.athletics)',
+    );
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('supports creating, replying to, and resolving block-anchored inline comments', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const targetBlock = page.locator('#block-blk_caretaker_dialogue');
+    await targetBlock.getByRole('button', { name: 'コメント' }).click();
+
+    await page.locator('#new-inline-comment').fill('テスト差し戻しコメント');
+    await page.getByRole('button', { name: 'コメント追加' }).click();
+
+    await expect(page.getByText('テスト差し戻しコメント')).toBeVisible();
+    await expect(targetBlock.getByRole('button', { name: 'コメント (1)' })).toBeVisible();
+
+    await page.getByPlaceholder('返信を追加...').fill('補足メモを追記');
+    await page.getByRole('button', { name: '返信' }).click();
+    await expect(page.getByText('補足メモを追記')).toBeVisible();
+
+    await page.getByRole('button', { name: '解決済みにする' }).click();
+    await expect(targetBlock.getByRole('button', { name: 'コメント', exact: true })).toBeVisible();
+  });
+
+  test('jumps from diagnostics to the flow tab and highlights the target ending', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await page.getByRole('tab', { name: '検証レポート' }).click();
+    await page.getByRole('button', { name: /end_dawn_chime/ }).click();
+
+    await expect(page.getByRole('tab', { name: 'フロー・卓中メモ' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await expect(page.locator('#ending-end_dawn_chime')).toBeVisible();
+    await expect(page.locator('#ending-end_dawn_chime')).toHaveClass(/border-amber-500/);
+  });
+
+  test('enforces GM, public player, and HO secret block visibility on Ledger of Ash', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await page.getByRole('button', { name: 'Ledger of Ash' }).click();
+    await expect(page.getByRole('heading', { name: 'Ledger of Ash', level: 1 })).toBeVisible();
+
+    const secretBlock = page.locator('#block-blk_ho1_secret_slip');
+    await expect(secretBlock).toBeVisible();
+
+    await page.getByRole('button', { name: 'PL（公開のみ）' }).click();
+    await expect(secretBlock).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'HO1: External Auditor' }).click();
+    await expect(secretBlock).toBeVisible();
+    await expect(secretBlock.getByRole('button', { name: '秘匿コピー' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'HO2: Night Watch' }).click();
+    await expect(secretBlock).toHaveCount(0);
+  });
+});
