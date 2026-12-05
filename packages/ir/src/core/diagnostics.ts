@@ -34,6 +34,7 @@ export const DiagnosticSchema = z.object({
   category: z.enum(['reachability', 'spotlight', 'consistency', 'binding', 'unused']),
   severity: DiagnosticSeveritySchema,
   message: z.string().trim().min(1),
+  fixHint: z.string().trim().min(1).optional(),
   target: DiagnosticTargetSchema,
   suppression: DiagnosticSuppressionSchema.optional(),
 });

@@ -10,7 +10,8 @@
     }
   },
   "scripts": {
-    "test": "vp test run"
+    "test": "vp test run",
+    "test:mutate": "mutator"
   },
   "dependencies": {
     "@scenom/ir": "workspace:*"
