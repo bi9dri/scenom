@@ -1,0 +1,23 @@
+{
+  "name": "scenom",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp -C apps/web dev",
+    "build": "vp run -r build",
+    "check": "vp check",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "test": "vp test run",
+    "test:mutate": "pnpm -r --if-present run test:mutate",
+    "spec:check": "quint typecheck spec/investigation_semantics.qnt && quint typecheck spec/epistemic_consistency.qnt",
+    "spec:test": "quint test --backend=typescript spec/investigation_semantics.qnt && quint test --backend=typescript spec/epistemic_consistency.qnt",
+    "spec:run": "quint run --backend=typescript --max-samples=2000 spec/investigation_semantics.qnt && quint run --backend=typescript --max-samples=2000 spec/epistemic_consistency.qnt"
+  },
+  "devDependencies": {
+    "@informalsystems/quint": "^0.35.0",
+    "@mizchi/mutator": "^0.5.7",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.9.0"
+  }
+}
