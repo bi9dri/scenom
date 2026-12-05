@@ -41,31 +41,54 @@ test.describe('ScenoM handbook workspace', () => {
     await page.locator('#new-inline-comment').fill('テスト差し戻しコメント');
     await page.getByRole('button', { name: 'コメント追加' }).click();
 
-    await expect(page.getByText('テスト差し戻しコメント')).toBeVisible();
+    const commentsPanel = page.getByRole('tabpanel', { name: 'インラインコメント' });
+    await expect(commentsPanel.getByText('テスト差し戻しコメント', { exact: true })).toBeVisible();
     await expect(targetBlock.getByRole('button', { name: 'コメント (1)' })).toBeVisible();
 
     await page.getByPlaceholder('返信を追加...').fill('補足メモを追記');
     await page.getByRole('button', { name: '返信' }).click();
-    await expect(page.getByText('補足メモを追記')).toBeVisible();
+    await expect(commentsPanel.getByText('補足メモを追記', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: '解決済みにする' }).click();
     await expect(targetBlock.getByRole('button', { name: 'コメント', exact: true })).toBeVisible();
   });
 
-  test('jumps from diagnostics to the flow tab and highlights the target ending', async ({
+  test('jumps from live checker diagnostics to target check and clears warning when bound', async ({
     page,
   }) => {
     await page.goto('/');
 
     await page.getByRole('tab', { name: '検証レポート' }).click();
-    await page.getByRole('button', { name: /end_dawn_chime/ }).click();
+    await expect(page.getByRole('button', { name: /unbound_check_intent/ })).toBeVisible();
+    await page.getByRole('button', { name: /unbound_check_intent/ }).click();
 
-    await expect(page.getByRole('tab', { name: 'フロー・卓中メモ' })).toHaveAttribute(
+    await expect(page.getByRole('tab', { name: 'シナリオブック' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    await expect(page.locator('#ending-end_dawn_chime')).toBeVisible();
-    await expect(page.locator('#ending-end_dawn_chime')).toHaveClass(/border-amber-500/);
+    await expect(page.locator('#check-chk_force_wedge')).toHaveClass(/border-amber-500/);
+
+    await page.getByRole('tab', { name: '能力プロファイル' }).click();
+    await page.locator('#bind-chk_force_wedge').selectOption('cap_athletic_force');
+
+    await page.getByRole('tab', { name: '検証レポート' }).click();
+    await expect(page.getByText('該当する診断メッセージはありません。')).toBeVisible();
+  });
+
+  test('compiles live design document and checklist reflecting decision gates, checker results, and open comments', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await page.getByRole('tab', { name: '設計書・チェックシート' }).click();
+    const docPanel = page.getByRole('region', { name: '設計書・検証チェックシート' });
+    await expect(docPanel).toContainText('Resonant counterweight seal');
+    await expect(docPanel).toContainText('binding/unbound_check_intent');
+
+    await page.getByRole('tab', { name: '能力プロファイル' }).click();
+    await page.locator('#bind-chk_force_wedge').selectOption('cap_athletic_force');
+
+    await expect(docPanel).toContainText('検出された構造エラー・警告はありません。');
   });
 
   test('enforces GM, public player, and HO secret block visibility on Ledger of Ash', async ({

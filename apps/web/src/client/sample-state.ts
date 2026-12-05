@@ -1,4 +1,4 @@
-import type { CapabilityProfile, Diagnostic, ProfileBinding } from '@scenom/ir';
+import type { CapabilityProfile, ProfileBinding } from '@scenom/ir';
 
 export const initialPersonalProfile: CapabilityProfile = {
   id: 'profile_local_demo',
@@ -65,60 +65,4 @@ export const initialBindingsByScenario: Record<string, ProfileBinding> = {
     },
     itemRuleNotes: {},
   },
-};
-
-export const previewDiagnosticsByScenario: Record<string, Diagnostic[]> = {
-  scenario_clocktower_open: [
-    {
-      id: 'diag_open_1',
-      code: 'unbound_check_intent',
-      category: 'binding',
-      severity: 'warning',
-      message: '判定 chk_force_wedge が能力プロファイルに未割当です（目的表記のまま表示中）。',
-      target: {
-        kind: 'check',
-        sceneId: 'scene_belfry',
-        checkIntentId: 'chk_force_wedge',
-      },
-    },
-    {
-      id: 'diag_open_2',
-      code: 'single_check_failure_locks_ending',
-      category: 'reachability',
-      severity: 'warning',
-      message:
-        'chk_inspect_workshop と chk_force_wedge の双方に失敗すると end_dawn_chime に到達できなくなります（end_silent_retreat は到達可能）。',
-      target: {
-        kind: 'ending',
-        endingId: 'end_dawn_chime',
-      },
-    },
-  ],
-  scenario_archive_handouts: [
-    {
-      id: 'diag_ho_1',
-      code: 'lying_truth_note',
-      category: 'consistency',
-      severity: 'info',
-      message:
-        'Archivist Kurosawa は fact_stolen_ledger に対し偽事実 fact_decoy_alibi を語る設定です。発言ブロックの整合を確認済み。',
-      target: {
-        kind: 'block',
-        sceneId: 'scene_reading_room',
-        blockId: 'blk_archivist_lie',
-      },
-    },
-    {
-      id: 'diag_ho_2',
-      code: 'npc_departure_watch',
-      category: 'consistency',
-      severity: 'warning',
-      message:
-        'act_confront_archivist 後に npc_archivist は unavailable になります。後続シーン追加時は発言ブロックの配置に注意してください。',
-      target: {
-        kind: 'npc',
-        npcId: 'npc_archivist',
-      },
-    },
-  ],
 };

@@ -1,6 +1,6 @@
 import type { DiagnosticTarget, ScenarioIR } from '@scenom/ir';
 
-export type WorkspaceTab = 'handbook' | 'reference' | 'flow';
+export type WorkspaceTab = 'handbook' | 'reference' | 'flow' | 'designDoc';
 
 export interface DiagnosticLocation {
   readonly tab: WorkspaceTab;

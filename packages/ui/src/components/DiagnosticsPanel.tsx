@@ -85,6 +85,11 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-stone-800">{item.message}</p>
+                {item.fixHint ? (
+                  <p className="mt-1 text-[11px] leading-relaxed text-stone-500">
+                    修正ヒント: {item.fixHint}
+                  </p>
+                ) : null}
                 {item.suppression ? (
                   <p className="mt-1 text-[11px] text-emerald-800">
                     承認済み理由: {item.suppression.reason}

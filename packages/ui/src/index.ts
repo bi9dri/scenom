@@ -8,6 +8,7 @@ export function filterVisibleBlocks(
   return blocks.filter((block) => canView(block.visibility, viewer));
 }
 
+export * from './components/DesignDocumentView.js';
 export * from './components/DiagnosticsPanel.js';
 export * from './components/HandbookReader.js';
 export * from './components/InlineCommentsPanel.js';

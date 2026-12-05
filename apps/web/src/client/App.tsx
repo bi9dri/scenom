@@ -1,4 +1,5 @@
 import { checkScenario } from '@scenom/checker';
+import { compileDesignDocument } from '@scenom/compiler';
 import type {
   CapabilityProfile,
   Diagnostic,
@@ -9,6 +10,7 @@ import type {
 } from '@scenom/ir';
 import { handoutSecretsInvestigation, minimalOpenInvestigation } from '@scenom/ir/fixtures';
 import {
+  DesignDocumentView,
   DiagnosticsPanel,
   HandbookReader,
   InlineCommentsPanel,
@@ -24,11 +26,7 @@ import {
   type WorkspaceTab,
 } from '@scenom/ui';
 import { useState } from 'react';
-import {
-  initialBindingsByScenario,
-  initialPersonalProfile,
-  previewDiagnosticsByScenario,
-} from './sample-state.js';
+import { initialBindingsByScenario, initialPersonalProfile } from './sample-state.js';
 
 const fixtures: readonly ScenarioIR[] = [minimalOpenInvestigation, handoutSecretsInvestigation];
 
@@ -38,6 +36,7 @@ const workspaceTabs: ReadonlyArray<{ id: WorkspaceTab; label: string }> = [
   { id: 'handbook', label: 'シナリオブック' },
   { id: 'reference', label: 'プリプレイ・NPC・アイテム' },
   { id: 'flow', label: 'フロー・卓中メモ' },
+  { id: 'designDoc', label: '設計書・チェックシート' },
 ];
 
 const inspectorTabs: ReadonlyArray<{ id: InspectorTab; label: string }> = [
@@ -100,10 +99,8 @@ export function App() {
 
   const reviewThreads = threadsByScenario[scenario.id] ?? [];
   const checkerReport = checkScenario(scenario, { profile, binding });
-  const diagnostics: readonly Diagnostic[] =
-    checkerReport.diagnostics.length > 0
-      ? checkerReport.diagnostics
-      : (previewDiagnosticsByScenario[scenario.id] ?? []);
+  const diagnostics: readonly Diagnostic[] = checkerReport.diagnostics;
+  const designDocument = compileDesignDocument({ ...scenario, reviewThreads }, diagnostics);
 
   const clearHighlights = () => {
     setHighlightedSceneId(null);
@@ -199,17 +196,21 @@ export function App() {
     if (location.sceneId) {
       setHighlightedSceneId(location.sceneId);
     }
+    if (location.checkIntentId) {
+      setHighlightedCheckIntentId(location.checkIntentId);
+    }
     if (location.blockId) {
       setHighlightedBlockId(location.blockId);
       setSelectedBlockId(location.blockId);
       if (location.sceneId) {
         setSelectedSceneId(location.sceneId);
       }
-      scrollToDomId(`block-${location.blockId}`);
+      scrollToDomId(
+        location.checkIntentId ? `check-${location.checkIntentId}` : `block-${location.blockId}`,
+      );
       return;
     }
     if (location.checkIntentId) {
-      setHighlightedCheckIntentId(location.checkIntentId);
       scrollToDomId(`check-${location.checkIntentId}`);
       return;
     }
@@ -403,6 +404,18 @@ export function App() {
               scenario={scenario}
               highlightedEndingId={highlightedEndingId}
               onSelectScene={handleSelectSceneFromFlow}
+            />
+          </div>
+
+          <div
+            role="tabpanel"
+            aria-labelledby="workspace-tab-designDoc"
+            hidden={activeWorkspaceTab !== 'designDoc'}
+          >
+            <DesignDocumentView
+              title={designDocument.title}
+              counts={designDocument.counts}
+              markdown={designDocument.markdown}
             />
           </div>
         </main>
