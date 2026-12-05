@@ -273,7 +273,7 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
       severity: 'warning',
       message: `状態空間の探索が上限（${maxStates} 状態）に達したため、到達性解析を打ち切りました。`,
       fixHint:
-        'maxStates を増やすか、独立したフラグ・判定の組み合わせをフェーズ単位で整理してください。',
+        '探索上限を増やすか、独立したフラグ・判定の組み合わせを幕や段階単位で整理してください。',
       target: { kind: 'scenario' },
     });
 
@@ -286,6 +286,13 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
     };
   }
 
+  const sceneTitleById = new Map(
+    scenario.investigation.scenes.map((scene) => [scene.id, scene.title]),
+  );
+  const endingTitleById = new Map(
+    scenario.investigation.endings.map((ending) => [ending.id, ending.title]),
+  );
+
   for (const scene of scenario.investigation.scenes) {
     if (!fullRun.reachableSceneIds.has(scene.id)) {
       diagnostics.push({
@@ -293,8 +300,8 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
         code: 'unreachable_scene',
         category: 'reachability',
         severity: 'error',
-        message: `シーン「${scene.title}」(${scene.id}) へ到達する経路が存在しません。`,
-        fixHint: `前段シーンの nextSceneIds へ ${scene.id} を追加するか、entryRequires の前提条件を満たすアクション/効果を追加してください。`,
+        message: `シーン「${scene.title}」へ到達する経路が存在しません。`,
+        fixHint: `前段シーンの遷移先に「${scene.title}」を追加するか、入場条件を満たす行動・効果を追加してください。`,
         target: { kind: 'scene', sceneId: scene.id },
       });
     }
@@ -307,8 +314,8 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
         code: 'unreachable_ending',
         category: 'reachability',
         severity: 'error',
-        message: `エンディング「${ending.title}」(${ending.id}) の達成条件を満たす経路が存在しません。`,
-        fixHint: `${ending.id} の requires 条件で参照する Fact / Flag / Item を付与するアクションまたは判定を追加してください。`,
+        message: `エンディング「${ending.title}」の達成条件を満たす経路が存在しません。`,
+        fixHint: `「${ending.title}」の達成条件に必要な事実・フラグ・アイテムを入手できる行動または判定を追加してください。`,
         target: { kind: 'ending', endingId: ending.id },
       });
     }
@@ -331,7 +338,7 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
       severity: 'warning',
       message: '全判定に失敗した場合、いずれのエンディングにも到達できなくなります。',
       fixHint:
-        '意図的な詰み・途中終了でなければ、判定なしの救済アプローチや失敗時エンディングを追加してください。',
+        '意図的な詰み・途中終了でなければ、判定なしの救済行動や失敗時エンディングを追加してください。',
       target: { kind: 'scenario' },
     });
   }
@@ -351,13 +358,15 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
         (endingId) => !spofRun.reachableEndingIds.has(endingId),
       );
       if (lockedEndings.length > 0) {
+        const endingNames = lockedEndings.map((id) => `「${endingTitleById.get(id) ?? id}」`);
         diagnostics.push({
           id: `reach_spof_ending_${check.id}`,
           code: 'single_check_failure_locks_ending',
           category: 'reachability',
           severity: 'warning',
-          message: `判定 ${check.id} の失敗だけでエンディング [${lockedEndings.join(', ')}] が到達不能になります。`,
-          fixHint: `単一障害点を避ける場合は ${check.id} に代替ルート・代償付き失敗（onFailure.kind = "effect"）または別アプローチを追加してください。`,
+          message: `判定「${check.purpose}」の失敗だけでエンディング ${endingNames.join('・')} が到達不能になります。`,
+          fixHint:
+            '単一障害点を避ける場合は代替ルート・代償付き失敗または判定なし行動を追加してください。',
           target: { kind: 'check', sceneId: scene.id, checkIntentId: check.id },
         });
       }
@@ -366,13 +375,14 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
         (sceneId) => !spofRun.reachableSceneIds.has(sceneId),
       );
       if (lockedScenes.length > 0) {
+        const sceneNames = lockedScenes.map((id) => `「${sceneTitleById.get(id) ?? id}」`);
         diagnostics.push({
           id: `reach_spof_scene_${check.id}`,
           code: 'single_check_failure_locks_scene',
           category: 'reachability',
           severity: 'warning',
-          message: `判定 ${check.id} の失敗だけでシーン [${lockedScenes.join(', ')}] が到達不能になります。`,
-          fixHint: `シーン [${lockedScenes.join(', ')}] へ入るための代替手がかりや別アプローチを用意するか、意図的分岐なら承認理由を記録してください。`,
+          message: `判定「${check.purpose}」の失敗だけでシーン ${sceneNames.join('・')} が到達不能になります。`,
+          fixHint: `シーン ${sceneNames.join('・')} へ入るための代替手がかりや別行動を用意するか、意図的分岐なら承認理由を記録してください。`,
           target: { kind: 'check', sceneId: scene.id, checkIntentId: check.id },
         });
       }

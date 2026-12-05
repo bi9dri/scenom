@@ -61,19 +61,24 @@ export function checkSpotlightBalance(scenario: ScenarioIR): SpotlightResult {
     }),
   );
 
+  const handoutTitleById = new Map(
+    scenario.investigation.handouts.map((handout) => [handout.id, handout.title]),
+  );
+
   if (handoutMetrics.length >= 2) {
     let minCount = Number.POSITIVE_INFINITY;
     let maxCount = 0;
 
     for (const metric of handoutMetrics) {
       if (metric.activeOpportunityCount === 0) {
+        const handoutTitle = handoutTitleById.get(metric.handoutId) ?? '対象HO';
         diagnostics.push({
           id: `spotlight_zero_${metric.handoutId}`,
           code: 'handout_zero_spotlight',
           category: 'spotlight',
           severity: 'warning',
-          message: `ハンドアウト ${metric.handoutId} に専用の活躍機会（判定・アプローチ・追加秘匿）が設定されていません。`,
-          fixHint: `${metric.handoutId} 向けの専用フックや追加秘匿ブロックを少なくとも 1 箇所追加してください。`,
+          message: `ハンドアウト「${handoutTitle}」に専用の活躍機会（判定・行動・追加秘匿）が設定されていません。`,
+          fixHint: `「${handoutTitle}」向けの専用フックや追加秘匿を少なくとも 1 箇所追加してください。`,
           target: { kind: 'handout', handoutId: metric.handoutId },
         });
       }
@@ -92,7 +97,7 @@ export function checkSpotlightBalance(scenario: ScenarioIR): SpotlightResult {
         category: 'spotlight',
         severity: 'warning',
         message: `HO 間の活躍機会に大きな偏りがあります（最少 ${minCount} 件 / 最多 ${maxCount} 件）。`,
-        fixHint: '機会の少ない HO にも専用アプローチまたは追加秘匿イベントを配分してください。',
+        fixHint: '機会の少ない HO にも専用行動または追加秘匿イベントを配分してください。',
         target: { kind: 'scenario' },
       });
     }
@@ -106,9 +111,9 @@ export function checkSpotlightBalance(scenario: ScenarioIR): SpotlightResult {
           code: 'intent_domain_concentration',
           category: 'spotlight',
           severity: 'warning',
-          message: `判定目的ドメイン "${domain}" が全判定の ${Math.round((count / totalChecks) * 100)}%（${count}/${totalChecks}）を占めています。`,
+          message: `特定の判定領域が全判定の ${Math.round((count / totalChecks) * 100)}%（${count}/${totalChecks}）を占めています。`,
           fixHint:
-            '複数タイプの探索者が活躍できるよう、別系統の判定または代替アプローチを検討してください。',
+            '複数タイプの探索者が活躍できるよう、別系統の判定または代替行動を検討してください。',
           target: { kind: 'scenario' },
         });
       }

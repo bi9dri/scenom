@@ -1,6 +1,5 @@
 import type {
   CapabilityProfile,
-  ConditionExpr,
   NarrativeBlock,
   ProfileBinding,
   ReviewThread,
@@ -9,6 +8,16 @@ import type {
 } from '@scenom/ir';
 import { canView } from '@scenom/ir';
 import { useEffect, useRef, useState } from 'react';
+import {
+  formatBlockKind,
+  formatConditionHuman,
+  formatDifficultyBand,
+  formatEncounterKind,
+  formatFactTitle,
+  formatHandoutTitle,
+  formatIntentDomain,
+  formatSceneTrigger,
+} from '../model/labels.js';
 import { resolveCheckDisplay } from '../model/profile-view.js';
 import { countOpenThreadsByBlock } from '../model/review-threads.js';
 
@@ -25,45 +34,10 @@ export interface HandbookReaderProps {
   readonly onSelectBlock: (sceneId: string, blockId: string) => void;
 }
 
-function formatCondition(expr: ConditionExpr): string {
-  switch (expr.kind) {
-    case 'always':
-      return '常時';
-    case 'hasFact':
-      return `Fact:${expr.factId}`;
-    case 'hasFlag':
-      return `Flag:${expr.flagId}`;
-    case 'hasItem':
-      return `Item:${expr.itemId}`;
-    case 'visitedScene':
-      return `Scene:${expr.sceneId}`;
-    case 'npcStatusIs':
-      return `NPC:${expr.npcId}=${expr.status}`;
-    case 'allOf':
-      return `(${expr.conditions.map(formatCondition).join(' AND ')})`;
-    case 'anyOf':
-      return `(${expr.conditions.map(formatCondition).join(' OR ')})`;
-    case 'not':
-      return `NOT(${formatCondition(expr.condition)})`;
-  }
-}
-
-function blockKindLabel(kind: NarrativeBlock['kind']): string {
-  switch (kind) {
-    case 'read_aloud':
-      return '描写（読み上げ）';
-    case 'gm_note':
-      return 'GMメモ';
-    case 'dialogue':
-      return 'NPC発言';
-    case 'outcome':
-      return '結果描写';
-    case 'secret_handout':
-      return '追加秘匿';
-  }
-}
-
-function visibilityBadge(block: NarrativeBlock): { label: string; className: string } {
+function visibilityBadge(
+  block: NarrativeBlock,
+  scenario: ScenarioIR,
+): { label: string; className: string } {
   switch (block.visibility.scope) {
     case 'public':
       return { label: '公開', className: 'bg-stone-100 text-stone-700' };
@@ -71,7 +45,9 @@ function visibilityBadge(block: NarrativeBlock): { label: string; className: str
       return { label: 'GM限定', className: 'bg-amber-100 text-amber-900' };
     case 'handouts':
       return {
-        label: `秘匿: ${block.visibility.handoutIds.join(', ')}`,
+        label: `秘匿：${block.visibility.handoutIds
+          .map((id) => formatHandoutTitle(scenario, id))
+          .join('・')}`,
         className: 'bg-indigo-100 text-indigo-900',
       };
   }
@@ -146,7 +122,7 @@ export function HandbookReader({
                         : 'bg-sky-100 text-sky-900'
                     }`}
                   >
-                    {scene.trigger === 'forced' ? '強制割り込み (forced)' : '任意探索 (optional)'}
+                    {formatSceneTrigger(scene.trigger)}
                   </span>
                 </div>
                 <h2 className="mt-2 text-xl font-bold tracking-tight text-stone-900">
@@ -156,8 +132,8 @@ export function HandbookReader({
 
               {scene.entryRequires ? (
                 <div className="rounded-md bg-stone-100 px-2.5 py-1 text-xs text-stone-700">
-                  <span className="font-semibold text-stone-500">入場条件: </span>
-                  <code className="font-mono">{formatCondition(scene.entryRequires)}</code>
+                  <span className="font-semibold text-stone-500">発生・入場条件：</span>
+                  <span>{formatConditionHuman(scene.entryRequires, scenario)}</span>
                 </div>
               ) : null}
             </div>
@@ -166,6 +142,7 @@ export function HandbookReader({
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {scene.checks.map((check) => {
                   const resolved = resolveCheckDisplay(check, profile, binding);
+                  const domainLabel = formatIntentDomain(resolved.domain);
                   const isCheckHighlighted = highlightedCheckIntentId === check.id;
 
                   return (
@@ -189,24 +166,24 @@ export function HandbookReader({
                           }`}
                         >
                           {resolved.status === 'bound'
-                            ? `${resolved.label} (${resolved.domain})`
+                            ? `${resolved.label}（${domainLabel}）`
                             : resolved.status === 'invalid'
-                              ? `不正バインド: ${resolved.domain}`
-                              : `未割当: ${resolved.domain}`}
+                              ? `不正割当：${domainLabel}`
+                              : `未割当：${domainLabel}`}
                         </span>
-                        <span className="text-xs font-medium text-stone-500 uppercase">
-                          {check.difficultyBand}
+                        <span className="text-xs font-medium text-stone-500">
+                          難易度：{formatDifficultyBand(check.difficultyBand)}
                         </span>
                       </div>
                       <p className="mt-2 text-stone-800">{check.purpose}</p>
                       {check.requires ? (
                         <p className="mt-1 text-xs text-stone-500">
-                          前提: <code className="font-mono">{formatCondition(check.requires)}</code>
+                          前提：{formatConditionHuman(check.requires, scenario)}
                         </p>
                       ) : null}
                       {check.onFailure.kind === 'effect' && check.onFailure.costNote ? (
                         <p className="mt-1 text-xs text-stone-600">
-                          失敗時: {check.onFailure.costNote}
+                          失敗時：{check.onFailure.costNote}
                         </p>
                       ) : null}
                     </div>
@@ -220,18 +197,21 @@ export function HandbookReader({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded bg-stone-200 px-2 py-0.5 text-xs font-semibold text-stone-800">
-                        判定なしアプローチ
+                        判定なし行動
                       </span>
                       {action.spotlightHandoutIds.length > 0 ? (
                         <span className="text-xs font-medium text-indigo-800">
-                          HO: {action.spotlightHandoutIds.join(', ')}
+                          対象：
+                          {action.spotlightHandoutIds
+                            .map((id) => formatHandoutTitle(scenario, id))
+                            .join('・')}
                         </span>
                       ) : null}
                     </div>
                     <p className="mt-2 text-stone-800">{action.label}</p>
                     {action.requires ? (
                       <p className="mt-1 text-xs text-stone-500">
-                        前提: <code className="font-mono">{formatCondition(action.requires)}</code>
+                        前提：{formatConditionHuman(action.requires, scenario)}
                       </p>
                     ) : null}
                   </div>
@@ -247,7 +227,7 @@ export function HandbookReader({
                     className="scenom-disclosure rounded-lg border border-rose-200 bg-rose-50/50"
                   >
                     <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold text-rose-950">
-                      エンカウンターモジュール: {module.title}（{module.kind} · ギミック{' '}
+                      特別場面：{module.title}（{formatEncounterKind(module.kind)}・仕掛け{' '}
                       {module.gimmicks.length}件）
                     </summary>
                     <div className="space-y-2 border-t border-rose-200/70 px-4 py-3 text-sm">
@@ -258,8 +238,8 @@ export function HandbookReader({
                           className="rounded border border-rose-200 bg-white px-3 py-2 text-xs"
                         >
                           <span className="font-semibold text-stone-900">{gimmick.label}</span>
-                          <span className="ml-2 font-mono text-stone-600">
-                            条件: {formatCondition(gimmick.triggerRequires)}
+                          <span className="ml-2 text-stone-600">
+                            条件：{formatConditionHuman(gimmick.triggerRequires, scenario)}
                           </span>
                         </div>
                       ))}
@@ -276,12 +256,12 @@ export function HandbookReader({
                 </p>
               ) : (
                 visibleBlocks.map((block) => {
-                  const badge = visibilityBadge(block);
+                  const badge = visibilityBadge(block, scenario);
                   const openCount = openThreadCounts.get(block.blockId) ?? 0;
                   const isSelected = selectedBlockId === block.blockId;
                   const isHighlighted = highlightedBlockId === block.blockId;
                   const speakerName = block.speakerNpcId
-                    ? (npcNames.get(block.speakerNpcId) ?? block.speakerNpcId)
+                    ? (npcNames.get(block.speakerNpcId) ?? '登場人物')
                     : null;
 
                   return (
@@ -303,19 +283,19 @@ export function HandbookReader({
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold text-stone-600">
-                            {blockKindLabel(block.kind)}
+                            {formatBlockKind(block.kind)}
                           </span>
                           <span className={`rounded px-2 py-0.5 font-medium ${badge.className}`}>
                             {badge.label}
                           </span>
                           {speakerName ? (
                             <span className="rounded bg-stone-200/80 px-2 py-0.5 font-medium text-stone-800">
-                              話者: {speakerName}
+                              話者：{speakerName}
                             </span>
                           ) : null}
                           {block.staleReason ? (
                             <span className="rounded bg-rose-100 px-2 py-0.5 font-semibold text-rose-900">
-                              要再確認: {block.staleReason}
+                              要再確認：{block.staleReason}
                             </span>
                           ) : null}
                         </div>
@@ -355,9 +335,9 @@ export function HandbookReader({
                           {block.referencedFactIds.map((factId) => (
                             <span
                               key={factId}
-                              className="rounded bg-stone-100 px-1.5 py-0.5 font-mono"
+                              className="rounded bg-stone-100 px-2 py-0.5 text-stone-700"
                             >
-                              #{factId}
+                              関連情報：{formatFactTitle(scenario, factId)}
                             </span>
                           ))}
                         </div>

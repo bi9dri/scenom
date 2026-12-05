@@ -42,21 +42,19 @@ export function DesignDocumentView({ title, counts, markdown }: DesignDocumentVi
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-            Compiled Design Document
-          </p>
+          <p className="text-xs font-semibold text-stone-500">設計書・検証チェックシート</p>
           <h2 className="mt-1 text-lg font-bold text-stone-900">{title}</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded bg-rose-100 px-2 py-0.5 font-semibold text-rose-900">
-            Error {counts.error}
+            エラー {counts.error}
           </span>
           <span className="rounded bg-amber-100 px-2 py-0.5 font-semibold text-amber-950">
-            Warning {counts.warning}
+            警告 {counts.warning}
           </span>
           <span className="rounded bg-sky-100 px-2 py-0.5 font-semibold text-sky-900">
-            Info {counts.info}
+            情報 {counts.info}
           </span>
           <button
             type="button"

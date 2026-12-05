@@ -1,5 +1,6 @@
 import type { CapabilityProfile, ProfileBinding, ScenarioIR } from '@scenom/ir';
 import { useState } from 'react';
+import { formatIntentDomain, STANDARD_INTENT_DOMAINS } from '../model/labels.js';
 import { resolveCheckDisplay, summarizeIntentDomains } from '../model/profile-view.js';
 
 export interface ProfileBindingPanelProps {
@@ -24,7 +25,7 @@ export function ProfileBindingPanel({
 }: ProfileBindingPanelProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [domainsInput, setDomainsInput] = useState('perception.visual');
+  const [selectedDomains, setSelectedDomains] = useState<string[]>(['perception.visual']);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const allChecks = scenario.investigation.scenes.flatMap((scene) =>
@@ -32,18 +33,20 @@ export function ProfileBindingPanel({
   );
   const domainSummary = summarizeIntentDomains(scenario);
 
+  const toggleDomain = (domainId: string) => {
+    setSelectedDomains((prev) =>
+      prev.includes(domainId) ? prev.filter((item) => item !== domainId) : [...prev, domainId],
+    );
+  };
+
   const handleAddSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const coversDomains = domainsInput
-      .split(',')
-      .map((item) => item.trim())
-      .filter((item) => item.length > 0);
     const id = `cap_${crypto.randomUUID().slice(0, 8)}`;
     const result = onAddCapability({
       id,
       name,
       description,
-      coversDomains,
+      coversDomains: selectedDomains,
     });
 
     if (!result.ok) {
@@ -62,20 +65,17 @@ export function ProfileBindingPanel({
         <div className="flex items-center justify-between gap-2">
           <span className="font-semibold text-stone-900">{profile.label}</span>
           <span className="rounded bg-stone-800 px-2 py-0.5 text-[11px] font-semibold text-white">
-            Private（個人専用）
+            個人専用（非公開）
           </span>
         </div>
         <p className="mt-1.5 text-stone-600">
-          ルールブック由来の固有能力名はシナリオ本体に含めず、この非公開プロファイル側でバインドします。
+          手元ルールブック由来の固有技能名はシナリオ本体に含めず、この非公開プロファイル側で割り当てます。
         </p>
       </div>
 
       <section aria-labelledby="binding-list-heading" className="space-y-2.5">
-        <h3
-          id="binding-list-heading"
-          className="text-xs font-bold tracking-wide text-stone-500 uppercase"
-        >
-          判定目的 × 能力バインディング ({allChecks.length})
+        <h3 id="binding-list-heading" className="text-xs font-bold tracking-wide text-stone-500">
+          判定目的 × 能力の割当 ({allChecks.length})
         </h3>
         {allChecks.map(({ sceneTitle, check }) => {
           const resolved = resolveCheckDisplay(check, profile, binding);
@@ -84,7 +84,9 @@ export function ProfileBindingPanel({
           return (
             <div key={check.id} className="rounded-lg border border-stone-200 bg-white p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-stone-500">{check.intentDomain}</span>
+                <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-700">
+                  {formatIntentDomain(check.intentDomain)}
+                </span>
                 <span className="text-[11px] text-stone-500">{sceneTitle}</span>
               </div>
               <p className="mt-1 text-stone-800">{check.purpose}</p>
@@ -102,7 +104,7 @@ export function ProfileBindingPanel({
                 <option value="">-- 未割当（目的表記のまま表示） --</option>
                 {profile.capabilities.map((cap) => (
                   <option key={cap.id} value={cap.id}>
-                    {cap.name}（{cap.coversDomains.join(', ')}）
+                    {cap.name}（{cap.coversDomains.map(formatIntentDomain).join('・')}）
                   </option>
                 ))}
               </select>
@@ -112,11 +114,8 @@ export function ProfileBindingPanel({
       </section>
 
       <section aria-labelledby="domain-summary-heading" className="space-y-2">
-        <h3
-          id="domain-summary-heading"
-          className="text-xs font-bold tracking-wide text-stone-500 uppercase"
-        >
-          シナリオ内 目的ドメイン集計（自動導出）
+        <h3 id="domain-summary-heading" className="text-xs font-bold tracking-wide text-stone-500">
+          シナリオ内の判定領域集計（自動導出）
         </h3>
         <div className="flex flex-wrap gap-1.5">
           {domainSummary.map((item) => (
@@ -124,7 +123,7 @@ export function ProfileBindingPanel({
               key={item.domain}
               className="rounded-md border border-stone-200 bg-stone-50 px-2 py-1 text-xs text-stone-800"
             >
-              <code className="font-mono">{item.domain}</code> × {item.count}
+              {formatIntentDomain(item.domain)} × {item.count}
             </span>
           ))}
         </div>
@@ -147,22 +146,33 @@ export function ProfileBindingPanel({
               type="text"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="例: 観察眼 / 交渉術"
+              placeholder="例：観察眼・交渉術"
               className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 text-xs"
             />
           </div>
-          <div>
-            <label htmlFor="cap-domains" className="block font-medium text-stone-700">
-              対応する目的ドメイン（カンマ区切り）
-            </label>
-            <input
-              id="cap-domains"
-              type="text"
-              value={domainsInput}
-              onChange={(event) => setDomainsInput(event.target.value)}
-              className="mt-1 w-full rounded border border-stone-300 px-2.5 py-1.5 font-mono text-xs"
-            />
-          </div>
+          <fieldset>
+            <legend className="block font-medium text-stone-700">対応する判定領域</legend>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {STANDARD_INTENT_DOMAINS.map((choice) => {
+                const active = selectedDomains.includes(choice.id);
+                return (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    onClick={() => toggleDomain(choice.id)}
+                    aria-pressed={active}
+                    className={`rounded px-2 py-1 text-[11px] font-medium ${
+                      active
+                        ? 'bg-stone-900 text-white'
+                        : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                    }`}
+                  >
+                    {choice.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
           <div>
             <label htmlFor="cap-desc" className="block font-medium text-stone-700">
               メモ（任意）

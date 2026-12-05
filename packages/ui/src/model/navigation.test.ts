@@ -76,8 +76,8 @@ describe('buildSceneFlowGraph', () => {
     expect(graph.nodes).toEqual([
       {
         sceneId: 'scene_courtyard',
-        title: 'Clocktower Courtyard',
-        phaseLabel: 'Phase 1: Arrival',
+        title: '時計塔の中庭と作業場',
+        phaseLabel: '導入・探索',
         trigger: 'optional',
         isInitial: true,
         checkCount: 1,
@@ -85,8 +85,8 @@ describe('buildSceneFlowGraph', () => {
       },
       {
         sceneId: 'scene_belfry',
-        title: 'Upper Belfry',
-        phaseLabel: 'Phase 2: Climax',
+        title: '上層鐘楼',
+        phaseLabel: '終盤・クライマックス',
         trigger: 'forced',
         isInitial: false,
         checkCount: 1,

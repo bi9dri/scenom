@@ -35,7 +35,7 @@ type InspectorTab = 'comments' | 'profile' | 'diagnostics';
 
 const workspaceTabs: ReadonlyArray<{ id: WorkspaceTab; label: string }> = [
   { id: 'handbook', label: 'シナリオブック' },
-  { id: 'reference', label: 'プリプレイ・NPC・アイテム' },
+  { id: 'reference', label: '事前案内・NPC・アイテム' },
   { id: 'flow', label: 'フロー・卓中メモ' },
   { id: 'designDoc', label: '設計書・チェックシート' },
 ];
@@ -294,7 +294,7 @@ export function App() {
                 ScenoM
               </span>
               <span className="text-xs text-stone-500">
-                Revision <code className="font-mono">{scenario.revisionId}</code>
+                第 {scenario.revisionId.replace(/^rev_0*/, '') || '1'} 版
               </span>
             </div>
             <h1 className="mt-1 text-lg font-bold tracking-tight text-stone-900">

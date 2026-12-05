@@ -4,15 +4,16 @@ import { describe, expect, it } from 'vite-plus/test';
 import { compileDesignDocument } from './index.js';
 
 describe('compileDesignDocument', () => {
-  it('compiles rationale from decision gates, structure summary, checklist, and open comments', () => {
+  it('compiles rationale from decision gates, structure summary, checklist, and open comments in Japanese', () => {
     const diagnostics: Diagnostic[] = [
       {
         id: 'd_1',
         code: 'unbound_check_intent',
         category: 'binding',
         severity: 'warning',
-        message: 'chk_force_wedge is not bound.',
-        fixHint: 'Assign a capability in the private profile.',
+        message:
+          '判定「音圧に抗いながら銀のくさびを力ずくで引き抜く」が能力プロファイルに未割当です。',
+        fixHint: '能力プロファイルタブで対応する能力を割り当ててください。',
         target: { kind: 'check', sceneId: 'scene_belfry', checkIntentId: 'chk_force_wedge' },
       },
       {
@@ -20,10 +21,10 @@ describe('compileDesignDocument', () => {
         code: 'single_check_failure_locks_ending',
         category: 'reachability',
         severity: 'warning',
-        message: 'Failure locks ending.',
+        message: '単一判定の失敗でエンディングが到達不能になります。',
         target: { kind: 'ending', endingId: 'end_dawn_chime' },
         suppression: {
-          reason: 'Intentional dramatic climax branch.',
+          reason: 'クライマックスの意図的な分岐として承認済み。',
           acceptedAt: '2026-12-05T00:00:00.000Z',
         },
       },
@@ -31,20 +32,19 @@ describe('compileDesignDocument', () => {
 
     const doc = compileDesignDocument(minimalOpenInvestigation, diagnostics);
 
-    expect(doc.title).toBe('Silent Belfry');
+    expect(doc.title).toBe('鳴らない鐘楼');
     expect(doc.counts).toEqual({ error: 0, warning: 2, info: 0 });
-    expect(doc.markdown).toContain('# Silent Belfry — 設計書・検証チェックシート');
-    expect(doc.markdown).toContain('Resonant counterweight seal');
+    expect(doc.markdown).toContain('# 鳴らない鐘楼 — 設計書・検証チェックシート');
+    expect(doc.markdown).toContain('共鳴障壁と音叉による解除ギミック');
     expect(doc.markdown).toContain(
-      'Connects exploration items directly to climax encounter options.',
+      '探索で手に入れたアイテムが終盤の展開へ直接つながる手触りを重視した。',
     );
-    expect(doc.markdown).toContain('- [ ] **[WARNING]** `binding/unbound_check_intent`');
-    expect(doc.markdown).toContain('Assign a capability in the private profile.');
-    expect(doc.markdown).toContain(
-      '- [x] **[WARNING]** `reachability/single_check_failure_locks_ending`',
-    );
-    expect(doc.markdown).toContain('Intentional dramatic climax branch.');
-    expect(doc.markdown).toContain('Make the eerie stillness of the snow stand out a bit more.');
+    expect(doc.markdown).toContain('- [ ] **【警告・能力割当】**');
+    expect(doc.markdown).toContain('能力プロファイルタブで対応する能力を割り当ててください。');
+    expect(doc.markdown).toContain('- [x] **【警告・到達性】**');
+    expect(doc.markdown).toContain('クライマックスの意図的な分岐として承認済み。');
+    expect(doc.markdown).toContain('雪の夜の不気味な静けさがもう少し際立つ描写にしたい。');
+    expect(doc.markdown).not.toMatch(/Scenario ID|Revision:|Archetype:|Error |Warning |Info /);
   });
 
   it('includes handout, NPC deception, customDirection fallback, and clean pass checklist when diagnostics are empty', () => {
@@ -54,18 +54,18 @@ describe('compileDesignDocument', () => {
     scenario.decisionGates.push({
       id: 'gate_custom',
       stage: 'tone',
-      prompt: 'Choose the pacing rhythm.',
+      prompt: '全体のテンポを選ぶ',
       options: [
         {
           id: 'opt_fast',
-          label: 'Fast thriller',
-          summary: 'High tempo confrontation.',
-          tradeoffs: ['Less breathing room for intrigue'],
+          label: '高速サスペンス',
+          summary: '矢継ぎ早に展開する構成。',
+          tradeoffs: ['心理戦の余白が減る'],
         },
       ],
       selectedOptionId: null,
-      customDirection: 'Slow-burn paranoid chamber piece',
-      rationale: 'Fits the two-handout secret premise.',
+      customDirection: '静かな疑心暗鬼の密室劇',
+      rationale: '秘匿二人の対立構造に合致する。',
       decidedAt: '2026-12-05T00:00:00.000Z',
     });
     scenario.reviewThreads.push({
@@ -78,7 +78,7 @@ describe('compileDesignDocument', () => {
         {
           id: 'c_done',
           author: 'human',
-          body: 'Already resolved note.',
+          body: '解決済みコメント。',
           createdAt: '2026-12-05T00:00:00.000Z',
         },
       ],
@@ -87,12 +87,12 @@ describe('compileDesignDocument', () => {
     const doc = compileDesignDocument(scenario, []);
 
     expect(doc.counts).toEqual({ error: 0, warning: 0, info: 0 });
-    expect(doc.markdown).toContain('HO1: External Auditor');
-    expect(doc.markdown).toContain('Archivist Kurosawa');
-    expect(doc.markdown).toContain('fact_decoy_alibi');
-    expect(doc.markdown).toContain('Slow-burn paranoid chamber piece');
+    expect(doc.markdown).toContain('HO1：外部監査人');
+    expect(doc.markdown).toContain('司書・黒澤');
+    expect(doc.markdown).toContain('漏電火災という弁明');
+    expect(doc.markdown).toContain('静かな疑心暗鬼の密室劇');
     expect(doc.markdown).toContain('- [x] 検出された構造エラー・警告はありません。');
     expect(doc.markdown).toContain('未解決の差し戻しコメントはありません。');
-    expect(doc.markdown).not.toContain('Already resolved note.');
+    expect(doc.markdown).not.toContain('解決済みコメント。');
   });
 });

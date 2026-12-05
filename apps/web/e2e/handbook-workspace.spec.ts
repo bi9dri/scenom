@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+const FORBIDDEN_UI_ENGLISH =
+  /\b(Phase|optional|forced|perception|visual|standard|Flag|Fact|Item|combat|Revision|Error|Warning|Info|Private|Factory|Compiled Design Document|knows_truth|believes_false|unaware|withholds|unavailable|chk_|blk_|scene_|fact_|flag_|item_)\b/i;
+
 test.describe('ScenoM handbook workspace', () => {
-  test('renders Silent Belfry without console errors and updates check badge when profile binding changes', async ({
+  test('renders Japanese handbook without console errors and updates check badge when profile binding changes', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -16,17 +19,13 @@ test.describe('ScenoM handbook workspace', () => {
 
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Silent Belfry', level: 1 })).toBeVisible();
-    await expect(page.locator('#check-chk_force_wedge')).toContainText(
-      '未割当: physical.athletics',
-    );
+    await expect(page.getByRole('heading', { name: '鳴らない鐘楼', level: 1 })).toBeVisible();
+    await expect(page.locator('#check-chk_force_wedge')).toContainText('未割当：身体・筋力');
 
     await page.getByRole('tab', { name: '能力プロファイル' }).click();
     await page.locator('#bind-chk_force_wedge').selectOption('cap_athletic_force');
 
-    await expect(page.locator('#check-chk_force_wedge')).toContainText(
-      '筋力・運動 (physical.athletics)',
-    );
+    await expect(page.locator('#check-chk_force_wedge')).toContainText('筋力・運動（身体・筋力）');
     expect(consoleErrors).toEqual([]);
   });
 
@@ -59,8 +58,9 @@ test.describe('ScenoM handbook workspace', () => {
     await page.goto('/');
 
     await page.getByRole('tab', { name: '検証レポート' }).click();
-    await expect(page.getByRole('button', { name: /unbound_check_intent/ })).toBeVisible();
-    await page.getByRole('button', { name: /unbound_check_intent/ }).click();
+    const unboundDiag = page.locator('[data-diagnostic-code="unbound_check_intent"]');
+    await expect(unboundDiag).toBeVisible();
+    await unboundDiag.click();
 
     await expect(page.getByRole('tab', { name: 'シナリオブック' })).toHaveAttribute(
       'aria-selected',
@@ -82,8 +82,8 @@ test.describe('ScenoM handbook workspace', () => {
 
     await page.getByRole('tab', { name: '設計書・チェックシート' }).click();
     const docPanel = page.getByRole('region', { name: '設計書・検証チェックシート' });
-    await expect(docPanel).toContainText('Resonant counterweight seal');
-    await expect(docPanel).toContainText('binding/unbound_check_intent');
+    await expect(docPanel).toContainText('共鳴障壁と音叉による解除ギミック');
+    await expect(docPanel).toContainText('【警告・能力割当】');
 
     await page.getByRole('tab', { name: '能力プロファイル' }).click();
     await page.locator('#bind-chk_force_wedge').selectOption('cap_athletic_force');
@@ -91,13 +91,13 @@ test.describe('ScenoM handbook workspace', () => {
     await expect(docPanel).toContainText('検出された構造エラー・警告はありません。');
   });
 
-  test('enforces GM, public player, and HO secret block visibility on Ledger of Ash', async ({
+  test('enforces GM, public player, and HO secret block visibility on 灰の台帳', async ({
     page,
   }) => {
     await page.goto('/');
 
-    await page.getByRole('button', { name: 'Ledger of Ash' }).click();
-    await expect(page.getByRole('heading', { name: 'Ledger of Ash', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: '灰の台帳' }).click();
+    await expect(page.getByRole('heading', { name: '灰の台帳', level: 1 })).toBeVisible();
 
     const secretBlock = page.locator('#block-blk_ho1_secret_slip');
     await expect(secretBlock).toBeVisible();
@@ -105,11 +105,11 @@ test.describe('ScenoM handbook workspace', () => {
     await page.getByRole('button', { name: 'PL（公開のみ）' }).click();
     await expect(secretBlock).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'HO1: External Auditor' }).click();
+    await page.getByRole('button', { name: 'HO1：外部監査人' }).click();
     await expect(secretBlock).toBeVisible();
     await expect(secretBlock.getByRole('button', { name: '秘匿コピー' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'HO2: Night Watch' }).click();
+    await page.getByRole('button', { name: 'HO2：夜間警備担当' }).click();
     await expect(secretBlock).toHaveCount(0);
   });
 
@@ -123,16 +123,45 @@ test.describe('ScenoM handbook workspace', () => {
     await firstFactCheckbox.check();
     await expect(page.getByText(/取得済み事実 \(1\//)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Ledger of Ash' }).click();
+    await page.getByRole('button', { name: '灰の台帳' }).click();
     await page.getByRole('tab', { name: 'フロー・卓中メモ' }).click();
     await expect(page.getByText(/取得済み事実 \(0\//)).toBeVisible();
 
-    await page.getByRole('tab', { name: 'プリプレイ・NPC・アイテム' }).click();
+    await page.getByRole('tab', { name: '事前案内・NPC・アイテム' }).click();
     const npcDetails = page.locator('#npc-npc_archivist');
     await npcDetails.locator('summary').click();
     await expect(npcDetails).toHaveAttribute('open', '');
 
     await page.getByRole('tab', { name: '能力プロファイル' }).click();
     await expect(npcDetails).toHaveAttribute('open', '');
+  });
+
+  test('keeps rendered UI free of raw English IR tokens across all tabs and scenarios', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    const scenarios = ['鳴らない鐘楼', '灰の台帳'];
+    const mainTabs = [
+      'シナリオブック',
+      '事前案内・NPC・アイテム',
+      'フロー・卓中メモ',
+      '設計書・チェックシート',
+    ];
+    const sideTabs = ['インラインコメント', '能力プロファイル', '検証レポート'];
+
+    for (const scenarioTitle of scenarios) {
+      await page.getByRole('button', { name: scenarioTitle }).click();
+      for (const mainTab of mainTabs) {
+        await page.getByRole('tab', { name: mainTab }).click();
+        for (const sideTab of sideTabs) {
+          await page.getByRole('tab', { name: sideTab }).click();
+          const visibleText = await page.locator('body').innerText();
+          expect(visibleText, `${scenarioTitle} / ${mainTab} / ${sideTab}`).not.toMatch(
+            FORBIDDEN_UI_ENGLISH,
+          );
+        }
+      }
+    }
   });
 });

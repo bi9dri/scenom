@@ -1,5 +1,6 @@
 import type { ReviewThread, ScenarioIR } from '@scenom/ir';
 import { useState } from 'react';
+import { formatBlockLabel } from '../model/labels.js';
 import { getThreadsForBlock } from '../model/review-threads.js';
 
 export interface InlineCommentsPanelProps {
@@ -113,7 +114,8 @@ export function InlineCommentsPanel({
           className="rounded-lg border border-stone-200 bg-stone-50 p-3"
         >
           <div className="text-xs font-semibold text-stone-600">
-            対象ブロック: <code className="font-mono">{selectedBlockId}</code>
+            対象：{sceneTitleByBlockId.get(selectedBlockId) ?? '選択シーン'}・
+            {formatBlockLabel(scenario, selectedBlockId)}
           </div>
           <label htmlFor="new-inline-comment" className="sr-only">
             ブロックへの差し戻しコメント
@@ -152,7 +154,8 @@ export function InlineCommentsPanel({
           <p className="text-xs text-stone-500">表示対象のコメントスレッドはありません。</p>
         ) : (
           displayedThreads.map((thread) => {
-            const sceneTitle = sceneTitleByBlockId.get(thread.blockId);
+            const sceneTitle = sceneTitleByBlockId.get(thread.blockId) ?? '対象シーン';
+            const blockLabel = formatBlockLabel(scenario, thread.blockId);
             const draft = replyDrafts[thread.id] ?? '';
 
             return (
@@ -170,8 +173,7 @@ export function InlineCommentsPanel({
                     onClick={() => onSelectBlock(thread.sceneId, thread.blockId)}
                     className="text-left font-medium text-stone-700 hover:underline"
                   >
-                    {sceneTitle ?? thread.sceneId} ·{' '}
-                    <code className="font-mono text-[11px]">{thread.blockId}</code>
+                    {sceneTitle}・{blockLabel}
                   </button>
                   <button
                     type="button"
@@ -201,7 +203,7 @@ export function InlineCommentsPanel({
                             : 'bg-sky-100 text-sky-900'
                         }`}
                       >
-                        {comment.author === 'human' ? '原案者' : 'Factory'}
+                        {comment.author === 'human' ? '原案者' : 'AI'}
                       </span>
                       <span className="text-stone-800">{comment.body}</span>
                     </li>

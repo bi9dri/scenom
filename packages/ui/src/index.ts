@@ -5,6 +5,7 @@ export * from './components/InlineCommentsPanel.js';
 export * from './components/PreplayReferenceView.js';
 export * from './components/ProfileBindingPanel.js';
 export * from './components/SceneFlowAndTrackerView.js';
+export * from './model/labels.js';
 export * from './model/navigation.js';
 export * from './model/profile-view.js';
 export * from './model/review-threads.js';

@@ -1,5 +1,6 @@
 import type { Diagnostic, DiagnosticSeverity } from '@scenom/ir';
 import { useState } from 'react';
+import { formatDiagnosticCategory, formatDiagnosticSeverity } from '../model/labels.js';
 
 export interface DiagnosticsPanelProps {
   readonly diagnostics: readonly Diagnostic[];
@@ -47,7 +48,7 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
             severityFilter === 'error' ? 'bg-rose-700 text-white' : 'bg-rose-50 text-rose-900'
           }`}
         >
-          Error ({errorCount})
+          エラー ({errorCount})
         </button>
         <button
           type="button"
@@ -56,7 +57,7 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
             severityFilter === 'warning' ? 'bg-amber-700 text-white' : 'bg-amber-50 text-amber-950'
           }`}
         >
-          Warning ({warningCount})
+          警告 ({warningCount})
         </button>
         <button
           type="button"
@@ -65,7 +66,7 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
             severityFilter === 'info' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900'
           }`}
         >
-          Info ({infoCount})
+          情報 ({infoCount})
         </button>
       </div>
 
@@ -79,30 +80,31 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
             <li key={item.id}>
               <button
                 type="button"
+                data-diagnostic-code={item.code}
                 onClick={() => onJumpToDiagnostic(item)}
                 className="w-full rounded-lg border border-stone-200 bg-white p-3 text-left transition-colors hover:border-stone-400 hover:bg-stone-50"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span
-                    className={`rounded px-2 py-0.5 font-semibold uppercase ${severityBadgeClass(
+                    className={`rounded px-2 py-0.5 font-semibold ${severityBadgeClass(
                       item.severity,
                     )}`}
                   >
-                    {item.severity}
+                    {formatDiagnosticSeverity(item.severity)}
                   </span>
-                  <span className="font-mono text-[11px] text-stone-500">
-                    {item.category} · {item.code}
+                  <span className="text-[11px] font-medium text-stone-500">
+                    {formatDiagnosticCategory(item.category)}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-stone-800">{item.message}</p>
                 {item.fixHint ? (
                   <p className="mt-1 text-[11px] leading-relaxed text-stone-500">
-                    修正ヒント: {item.fixHint}
+                    修正ヒント：{item.fixHint}
                   </p>
                 ) : null}
                 {item.suppression ? (
                   <p className="mt-1 text-[11px] text-emerald-800">
-                    承認済み理由: {item.suppression.reason}
+                    承認済み理由：{item.suppression.reason}
                   </p>
                 ) : null}
               </button>

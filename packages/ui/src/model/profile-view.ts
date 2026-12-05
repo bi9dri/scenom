@@ -112,13 +112,13 @@ export function addCapabilityToProfile(
     .filter((domain) => domain.length > 0);
 
   if (trimmedId.length === 0 || trimmedName.length === 0) {
-    return { ok: false, reason: 'Capability id and name must not be empty' };
+    return { ok: false, reason: '能力名を入力してください' };
   }
   if (normalizedDomains.length === 0) {
-    return { ok: false, reason: 'Capability must cover at least one intent domain' };
+    return { ok: false, reason: '対応する判定領域を1つ以上選択してください' };
   }
   if (profile.capabilities.some((cap) => cap.id === trimmedId)) {
-    return { ok: false, reason: `Duplicate capability id: ${trimmedId}` };
+    return { ok: false, reason: '同じ識別子の能力がすでに登録されています' };
   }
 
   return {

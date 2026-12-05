@@ -1,5 +1,6 @@
 import type { ScenarioIR } from '@scenom/ir';
 import { useState } from 'react';
+import { formatHandoutTitle, formatSceneTitle, formatSceneTrigger } from '../model/labels.js';
 import { buildSceneFlowGraph } from '../model/navigation.js';
 
 export interface SceneFlowAndTrackerViewProps {
@@ -60,7 +61,7 @@ export function SceneFlowAndTrackerView({
                           : 'bg-sky-100 text-sky-900'
                       }`}
                     >
-                      {node.trigger}
+                      {formatSceneTrigger(node.trigger)}
                     </span>
                     {node.phaseLabel ? (
                       <span className="text-xs text-stone-500">{node.phaseLabel}</span>
@@ -77,7 +78,7 @@ export function SceneFlowAndTrackerView({
 
                 <h3 className="mt-2 text-sm font-bold text-stone-900">{node.title}</h3>
                 <p className="mt-1 text-xs text-stone-600">
-                  判定 {node.checkCount}件 · 判定なしアプローチ {node.actionCount}件
+                  判定 {node.checkCount}件・判定なし行動 {node.actionCount}件
                 </p>
 
                 {outgoing.length > 0 ? (
@@ -85,9 +86,10 @@ export function SceneFlowAndTrackerView({
                     {outgoing.map((edge) => (
                       <span
                         key={`${edge.fromSceneId}-${edge.toSceneId}`}
-                        className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-stone-700"
+                        className="rounded bg-white px-2 py-0.5 text-[11px] text-stone-700"
                       >
-                        → {edge.toSceneId} ({edge.trigger})
+                        → {formatSceneTitle(scenario, edge.toSceneId)}（
+                        {formatSceneTrigger(edge.trigger)}）
                       </span>
                     ))}
                   </div>
@@ -98,7 +100,7 @@ export function SceneFlowAndTrackerView({
         </div>
 
         <div className="mt-5 border-t border-stone-100 pt-4">
-          <h3 className="text-xs font-bold tracking-wide text-stone-500 uppercase">
+          <h3 className="text-xs font-bold tracking-wide text-stone-500">
             エンディング分岐 ({scenario.investigation.endings.length})
           </h3>
           <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
@@ -115,7 +117,9 @@ export function SceneFlowAndTrackerView({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-stone-900">{ending.title}</span>
                   <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[11px] text-stone-700">
-                    {ending.scope.kind === 'global' ? '全体' : `個別: ${ending.scope.handoutId}`}
+                    {ending.scope.kind === 'global'
+                      ? '全体'
+                      : `個別：${formatHandoutTitle(scenario, ending.scope.handoutId)}`}
                   </span>
                 </div>
                 <p className="mt-1.5 text-stone-700">{ending.summaryMarkdown}</p>

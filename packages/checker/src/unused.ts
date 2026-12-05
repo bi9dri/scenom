@@ -112,9 +112,8 @@ export function checkUnusedEntities(scenario: ScenarioIR): Diagnostic[] {
         code: 'unused_fact',
         category: 'unused',
         severity: 'info',
-        message: `事実「${fact.title}」(${fact.id}) がシナリオ内のどこからも参照されていません。`,
-        fixHint:
-          '不要なら削除するか、意図的なフレーバー情報なら tags に "flavor" を付与してください。',
+        message: `事実「${fact.title}」がシナリオ内のどこからも参照されていません。`,
+        fixHint: '不要なら削除するか、意図的なフレーバー情報として分類してください。',
         target: { kind: 'fact', factId: fact.id },
       });
     }
@@ -127,9 +126,8 @@ export function checkUnusedEntities(scenario: ScenarioIR): Diagnostic[] {
         code: 'unused_flag',
         category: 'unused',
         severity: 'info',
-        message: `フラグ ${flag.id} がシナリオ内のどこからも参照されていません。`,
-        fixHint:
-          '不要なら削除するか、意図的な記録用フラグなら tags に "flavor" を付与してください。',
+        message: `フラグ「${flag.description}」がシナリオ内のどこからも参照されていません。`,
+        fixHint: '不要なら削除するか、意図的な記録用項目として分類してください。',
         target: { kind: 'flag', flagId: flag.id },
       });
     }
@@ -142,9 +140,8 @@ export function checkUnusedEntities(scenario: ScenarioIR): Diagnostic[] {
         code: 'unused_item',
         category: 'unused',
         severity: 'info',
-        message: `アイテム「${item.name}」(${item.id}) がシナリオ内のどこからも参照されていません。`,
-        fixHint:
-          '入手または使用経路を設定するか、フレーバー小物なら tags に "flavor" を付与してください。',
+        message: `アイテム「${item.name}」がシナリオ内のどこからも参照されていません。`,
+        fixHint: '入手または使用経路を設定するか、フレーバー小物として分類してください。',
         target: { kind: 'item', itemId: item.id },
       });
     }

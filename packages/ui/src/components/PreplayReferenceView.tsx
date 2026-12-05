@@ -1,4 +1,11 @@
 import type { ProfileBinding, ScenarioIR, Viewer } from '@scenom/ir';
+import {
+  formatDisclosurePolicy,
+  formatFactTitle,
+  formatIntentDomain,
+  formatKnowledgeState,
+  formatNpcStatus,
+} from '../model/labels.js';
 import { summarizeIntentDomains } from '../model/profile-view.js';
 
 export interface PreplayReferenceViewProps {
@@ -21,7 +28,7 @@ export function PreplayReferenceView({
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-xs">
-        <h2 className="text-lg font-bold text-stone-900">プリプレイ概要・トレーラー</h2>
+        <h2 className="text-lg font-bold text-stone-900">事前案内・あらすじ</h2>
         <blockquote className="mt-3 border-l-4 border-stone-300 pl-4 text-sm italic text-stone-700">
           {scenario.preplay.trailer}
         </blockquote>
@@ -46,14 +53,14 @@ export function PreplayReferenceView({
             </div>
           ) : null}
           <div className="rounded-lg bg-stone-50 p-3">
-            <dt className="font-semibold text-stone-500">登場する目的ドメイン</dt>
+            <dt className="font-semibold text-stone-500">主な判定領域</dt>
             <dd className="mt-1 flex flex-wrap gap-1">
               {domains.map((item) => (
                 <span
                   key={item.domain}
-                  className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-stone-700"
+                  className="rounded bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700"
                 >
-                  {item.domain} ({item.count})
+                  {formatIntentDomain(item.domain)} ({item.count})
                 </span>
               ))}
             </dd>
@@ -62,7 +69,7 @@ export function PreplayReferenceView({
 
         {scenario.preplay.characterCreationNotes.length > 0 ? (
           <div className="mt-4">
-            <h3 className="text-xs font-bold tracking-wide text-stone-500 uppercase">
+            <h3 className="text-xs font-bold tracking-wide text-stone-500">
               キャラクター作成の前提・注意事項
             </h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-800">
@@ -131,38 +138,40 @@ export function PreplayReferenceView({
                   }`}
                 >
                   <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-stone-900">
-                    {npc.name}（初期状態: {npc.initialStatus} · 知識エントリ {npc.knowledge.length}
-                    件）
+                    {npc.name}（初期状態：{formatNpcStatus(npc.initialStatus)}・把握情報{' '}
+                    {npc.knowledge.length}件）
                   </summary>
                   <div className="space-y-3 border-t border-stone-200/70 bg-white px-4 py-3 text-xs">
                     <div>
-                      <span className="font-semibold text-stone-500">RP指針: </span>
+                      <span className="font-semibold text-stone-500">演じ方の指針：</span>
                       <span className="text-stone-800">{npc.roleplayGuide}</span>
                     </div>
                     {statNote ? (
                       <div className="rounded bg-emerald-50 p-2 text-emerald-950">
-                        <span className="font-semibold">プロファイル追記ステータス: </span>
+                        <span className="font-semibold">個人プロファイル追記メモ：</span>
                         {statNote}
                       </div>
                     ) : null}
                     {npc.knowledge.length > 0 ? (
                       <div className="space-y-1.5">
-                        <div className="font-semibold text-stone-500">知識 × 開示マトリクス</div>
+                        <div className="font-semibold text-stone-500">情報ごとの把握と開示方針</div>
                         {npc.knowledge.map((entry) => (
                           <div
                             key={`${npc.id}-${entry.factId}`}
                             className="flex flex-wrap items-center gap-2 rounded bg-stone-50 px-2.5 py-1.5"
                           >
-                            <code className="font-mono text-stone-800">{entry.factId}</code>
+                            <span className="font-medium text-stone-900">
+                              {formatFactTitle(scenario, entry.factId)}
+                            </span>
                             <span className="rounded bg-stone-200 px-1.5 py-0.5 text-stone-800">
-                              知識: {entry.knowledge}
+                              把握：{formatKnowledgeState(entry.knowledge)}
                             </span>
                             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-950">
-                              開示: {entry.disclosure}
+                              開示：{formatDisclosurePolicy(entry.disclosure)}
                             </span>
                             {entry.coverFactId ? (
-                              <span className="font-mono text-rose-800">
-                                偽事実: {entry.coverFactId}
+                              <span className="text-rose-800">
+                                偽情報：{formatFactTitle(scenario, entry.coverFactId)}
                               </span>
                             ) : null}
                           </div>
@@ -188,17 +197,16 @@ export function PreplayReferenceView({
                   key={item.id}
                   className="rounded-lg border border-stone-200 bg-stone-50/60 p-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-stone-900">{item.name}</h3>
-                    <code className="font-mono text-[11px] text-stone-500">{item.id}</code>
-                  </div>
+                  <h3 className="text-sm font-bold text-stone-900">{item.name}</h3>
                   <p className="mt-1 text-sm text-stone-800">{item.description}</p>
                   {item.abstractEffect ? (
-                    <p className="mt-1.5 text-xs text-stone-600">効果意図: {item.abstractEffect}</p>
+                    <p className="mt-1.5 text-xs text-stone-600">
+                      効果の意図：{item.abstractEffect}
+                    </p>
                   ) : null}
                   {ruleNote ? (
                     <p className="mt-1.5 rounded bg-emerald-50 px-2 py-1 text-xs text-emerald-950">
-                      プロファイル追記ルール: {ruleNote}
+                      個人プロファイル追記ルール：{ruleNote}
                     </p>
                   ) : null}
                 </div>

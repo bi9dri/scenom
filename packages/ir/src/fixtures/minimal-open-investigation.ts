@@ -4,37 +4,37 @@ export const minimalOpenInvestigation: ScenarioIR = {
   schemaVersion: 1,
   id: 'scenario_clocktower_open',
   revisionId: 'rev_0001',
-  title: 'Silent Belfry',
+  title: '鳴らない鐘楼',
   archetype: 'investigation',
   preplay: {
-    trailer: 'The town bell stopped at midnight, yet the pendulum keeps swinging.',
-    summary: 'Investigators inspect a sealed clocktower before dawn.',
+    trailer: '深夜零時に止まった町の鐘。それでも振り子だけは、音もなく揺れ続けている。',
+    summary: '探索者たちは夜明けまでに閉鎖された古い時計塔を調べ、鐘が止まった理由を突き止める。',
     playerCountRange: { min: 2, max: 4 },
     estimatedMinutes: 120,
-    characterCreationNotes: ['Characters should have a reason to visit the rural clocktower.'],
+    characterCreationNotes: ['雪深い町の時計塔を訪れる何らかの理由を持っていること。'],
     contentWarnings: [],
   },
   decisionGates: [
     {
       id: 'gate_premise',
       stage: 'premise',
-      prompt: 'Choose the primary barrier protecting the belfry mechanism.',
+      prompt: '鐘楼の仕掛けを守る主障害の構造を選ぶ',
       options: [
         {
           id: 'opt_counterweight',
-          label: 'Resonant counterweight seal',
-          summary: 'Finding the tuning fork disables the barrier during the climax.',
-          tradeoffs: ['Rewards thorough exploration with a climax gimmick advantage.'],
+          label: '共鳴障壁と音叉による解除ギミック',
+          summary: '探索で見つけた音叉を使うと、終盤の障壁を安全に解除できる。',
+          tradeoffs: ['丁寧な探索が終盤の有利な展開に直結する'],
         },
         {
           id: 'opt_pure_puzzle',
-          label: 'Pure cipher lock',
-          summary: 'No encounter in the climax; solved purely by deduction.',
-          tradeoffs: ['Lower tension for groups expecting an action climax.'],
+          label: '純粋な暗号解読のみ',
+          summary: '終盤に戦闘や危険場面を置かず、推理のみで解決する。',
+          tradeoffs: ['派手なクライマックスを期待する卓では緊張感が抑えめになる'],
         },
       ],
       selectedOptionId: 'opt_counterweight',
-      rationale: 'Connects exploration items directly to climax encounter options.',
+      rationale: '探索で手に入れたアイテムが終盤の展開へ直接つながる手触りを重視した。',
       decidedAt: '2026-12-05T00:00:00.000Z',
     },
   ],
@@ -42,29 +42,29 @@ export const minimalOpenInvestigation: ScenarioIR = {
     facts: [
       {
         id: 'fact_gear_jam',
-        title: 'Jammed Escapement',
-        detail: 'A silver wedge stops the main gear from completing a cycle.',
+        title: '脱進機の銀のくさび',
+        detail: '主歯車の隙間に銀製のくさびが打ち込まれ、鐘の回転を止めている。',
         truthStatus: 'true',
         tags: ['clockwork'],
       },
       {
         id: 'fact_resonance_weakness',
-        title: 'Resonance Frequency',
-        detail: 'Striking the bronze tuning fork shatters the acoustic ward.',
+        title: '共鳴障壁の弱点周波数',
+        detail: '青銅の音叉を鳴らすと、鐘楼を覆う音の障壁が砕け散る。',
         truthStatus: 'true',
         tags: ['gimmick'],
       },
       {
         id: 'fact_dusty_receipt',
-        title: 'Old Bakery Receipt',
-        detail: 'A faded receipt for twelve loaves of bread from ten years ago.',
+        title: '古いパン屋の領収書',
+        detail: '十年前に食パンを十二斤買ったときの色褪せた領収書。',
         truthStatus: 'true',
         tags: ['flavor'],
       },
       {
         id: 'fact_baker_rumor',
-        title: 'Retired Baker Anecdote',
-        detail: 'The caretaker recalls the baker always miscounted change.',
+        title: '引退したパン職人の逸話',
+        detail: '管理人によれば、昔のパン屋はよくお釣りの計算を間違えていたらしい。',
         truthStatus: 'true',
         tags: ['flavor'],
       },
@@ -72,26 +72,26 @@ export const minimalOpenInvestigation: ScenarioIR = {
     flags: [
       {
         id: 'flag_belfry_unlocked',
-        description: 'The upper belfry hatch is open.',
+        description: '上層鐘楼へのハッチが解錠された',
         tags: ['progression'],
       },
       {
         id: 'flag_ward_broken',
-        description: 'The acoustic ward in the belfry has been disabled.',
+        description: '鐘楼の共鳴障壁が解除された',
         tags: ['climax'],
       },
       {
         id: 'flag_chatted_about_bread',
-        description: 'The group joked with the caretaker about the bakery receipt.',
+        description: '管理人とパン屋の領収書について雑談した',
         tags: ['flavor'],
       },
     ],
     items: [
       {
         id: 'item_tuning_fork',
-        name: 'Bronze Tuning Fork',
-        description: 'Inscribed with the tower pitch mark.',
-        abstractEffect: 'Disrupts acoustic barriers tuned to the tower bell.',
+        name: '青銅の音叉',
+        description: '時計塔の音階印が刻まれた古い調律用の音叉。',
+        abstractEffect: '時計塔の鐘に同調した音響障壁を打ち消す。',
         tags: ['key_item'],
       },
     ],
@@ -99,8 +99,8 @@ export const minimalOpenInvestigation: ScenarioIR = {
     npcs: [
       {
         id: 'npc_caretaker',
-        name: 'Caretaker Mori',
-        roleplayGuide: 'Speaks slowly, proud of the tower mechanics.',
+        name: '管理人・森',
+        roleplayGuide: '口調は穏やかでゆっくり。時計塔の機構に誇りを持っている。',
         initialStatus: 'active',
         tags: ['ally'],
         knowledge: [
@@ -122,13 +122,13 @@ export const minimalOpenInvestigation: ScenarioIR = {
     scenes: [
       {
         id: 'scene_courtyard',
-        title: 'Clocktower Courtyard',
-        phaseLabel: 'Phase 1: Arrival',
+        title: '時計塔の中庭と作業場',
+        phaseLabel: '導入・探索',
         trigger: 'optional',
         actions: [
           {
             id: 'act_ask_caretaker',
-            label: 'Ask Caretaker Mori about the stopped bell',
+            label: '管理人・森に止まった鐘の事情を尋ねる',
             spotlightHandoutIds: [],
             effect: {
               grantFacts: ['fact_gear_jam'],
@@ -137,7 +137,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
           },
           {
             id: 'act_show_receipt',
-            label: 'Ask Caretaker Mori about the bakery receipt',
+            label: '管理人・森にパン屋の領収書を見せて雑談する',
             requires: { kind: 'hasFact', factId: 'fact_dusty_receipt' },
             spotlightHandoutIds: [],
             effect: {
@@ -150,7 +150,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
           {
             id: 'chk_inspect_workshop',
             intentDomain: 'perception.visual',
-            purpose: 'Spot a hidden compartment beneath the workbench for acoustic tools',
+            purpose: '作業台の下に隠された音響道具の収納棚に気づく',
             difficultyBand: 'standard',
             spotlightHandoutIds: [],
             onSuccess: {
@@ -162,7 +162,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
               effect: {
                 grantFacts: ['fact_dusty_receipt'],
               },
-              costNote: 'Only an irrelevant old receipt is found.',
+              costNote: '事件とは無関係な古い領収書だけが見つかる。',
             },
           },
         ],
@@ -171,7 +171,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
             blockId: 'blk_courtyard_intro',
             kind: 'read_aloud',
             visibility: { scope: 'public' },
-            markdown: 'Snow gathers along the iron steps leading to the silent clocktower.',
+            markdown: '雪が降り積もる鉄階段の先に、沈黙した石造りの時計塔がそびえている。',
             referencedFactIds: [],
             referencedCheckIntentIds: [],
             referencedItemIds: [],
@@ -182,7 +182,8 @@ export const minimalOpenInvestigation: ScenarioIR = {
             kind: 'dialogue',
             visibility: { scope: 'public' },
             speakerNpcId: 'npc_caretaker',
-            markdown: '"Something wedged the escapement from inside. The hatch is unlocked now."',
+            markdown:
+              '「誰かが内側から脱進機にくさびを噛ませたようです。上のハッチは開けておきましたよ」',
             referencedFactIds: ['fact_gear_jam'],
             referencedCheckIntentIds: [],
             referencedItemIds: [],
@@ -193,8 +194,8 @@ export const minimalOpenInvestigation: ScenarioIR = {
       },
       {
         id: 'scene_belfry',
-        title: 'Upper Belfry',
-        phaseLabel: 'Phase 2: Climax',
+        title: '上層鐘楼',
+        phaseLabel: '終盤・クライマックス',
         trigger: 'forced',
         entryRequires: { kind: 'hasFlag', flagId: 'flag_belfry_unlocked' },
         actions: [],
@@ -202,7 +203,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
           {
             id: 'chk_force_wedge',
             intentDomain: 'physical.athletics',
-            purpose: 'Pry out the silver wedge under sonic pressure',
+            purpose: '音圧に抗いながら銀のくさびを力ずくで引き抜く',
             difficultyBand: 'hard',
             spotlightHandoutIds: [],
             onSuccess: {
@@ -218,8 +219,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
             blockId: 'blk_belfry_gm',
             kind: 'gm_note',
             visibility: { scope: 'gm_only' },
-            markdown:
-              'If the group brings the tuning fork, allow them to shatter the ward cleanly.',
+            markdown: '探索者が青銅の音叉を持ち込んでいる場合、判定なしで共鳴障壁を解除してよい。',
             referencedFactIds: ['fact_resonance_weakness'],
             referencedCheckIntentIds: ['chk_force_wedge'],
             referencedItemIds: ['item_tuning_fork'],
@@ -230,13 +230,13 @@ export const minimalOpenInvestigation: ScenarioIR = {
         encounterModules: [
           {
             id: 'enc_belfry_ward',
-            title: 'Resonant Guardian',
+            title: '共鳴の番人',
             kind: 'combat',
-            description: 'Sonic pulses repel anyone approaching the main gear.',
+            description: '主歯車に近づく者を音の衝撃波が弾き返す。',
             gimmicks: [
               {
                 id: 'gim_tuning_fork',
-                label: 'Sound the bronze tuning fork',
+                label: '青銅の音叉を打ち鳴らす',
                 triggerRequires: {
                   kind: 'allOf',
                   conditions: [
@@ -252,7 +252,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
             resolutionOutcomes: [
               {
                 id: 'res_dispelled',
-                label: 'Ward dispelled',
+                label: '障壁の解除',
                 requires: { kind: 'hasFlag', flagId: 'flag_ward_broken' },
                 effect: {
                   setFlags: ['flag_ward_broken'],
@@ -266,7 +266,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
     endings: [
       {
         id: 'end_dawn_chime',
-        title: 'The Bell Rings at Dawn',
+        title: '夜明けの鐘が鳴る',
         scope: { kind: 'global' },
         requires: {
           kind: 'allOf',
@@ -275,11 +275,11 @@ export const minimalOpenInvestigation: ScenarioIR = {
             { kind: 'hasFlag', flagId: 'flag_ward_broken' },
           ],
         },
-        summaryMarkdown: 'The belfry resumes its rhythm and the town awakens.',
+        summaryMarkdown: '鐘楼は本来のリズムを取り戻し、雪の町に夜明けの音が響き渡る。',
       },
       {
         id: 'end_silent_retreat',
-        title: 'Unfinished Night',
+        title: '終わらない夜',
         scope: { kind: 'global' },
         requires: {
           kind: 'allOf',
@@ -288,7 +288,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
             { kind: 'not', condition: { kind: 'hasFlag', flagId: 'flag_ward_broken' } },
           ],
         },
-        summaryMarkdown: 'The investigators retreat before the ward overwhelms them.',
+        summaryMarkdown: '探索者たちは障壁に押し戻され、鐘が沈黙したまま塔から撤退する。',
       },
     ],
   },
@@ -303,7 +303,7 @@ export const minimalOpenInvestigation: ScenarioIR = {
         {
           id: 'cmt_1',
           author: 'human',
-          body: 'Make the eerie stillness of the snow stand out a bit more.',
+          body: '雪の夜の不気味な静けさがもう少し際立つ描写にしたい。',
           createdAt: '2026-12-05T01:00:00.000Z',
         },
       ],

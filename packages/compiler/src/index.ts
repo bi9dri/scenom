@@ -1,4 +1,4 @@
-import type { Diagnostic, ScenarioIR } from '@scenom/ir';
+import type { Diagnostic, DiagnosticSeverity, Npc, ScenarioIR } from '@scenom/ir';
 
 export interface DesignDocumentArtifact {
   readonly title: string;
@@ -10,6 +10,77 @@ export interface DesignDocumentArtifact {
   readonly markdown: string;
 }
 
+function severityLabel(severity: DiagnosticSeverity): string {
+  switch (severity) {
+    case 'error':
+      return 'エラー';
+    case 'warning':
+      return '警告';
+    case 'info':
+      return '情報';
+  }
+}
+
+function categoryLabel(category: Diagnostic['category']): string {
+  switch (category) {
+    case 'reachability':
+      return '到達性';
+    case 'consistency':
+      return '整合性';
+    case 'spotlight':
+      return '活躍配分';
+    case 'binding':
+      return '能力割当';
+    case 'unused':
+      return '未使用要素';
+  }
+}
+
+function stageLabel(stage: string): string {
+  switch (stage) {
+    case 'premise':
+      return '前提・構造';
+    case 'tone':
+      return '雰囲気・テンポ';
+    case 'structure':
+      return '展開構成';
+    case 'handouts':
+      return 'ハンドアウト';
+    case 'climax':
+      return '終盤設計';
+    case 'revision':
+      return '改訂判断';
+    default:
+      return stage;
+  }
+}
+
+function npcStatusLabel(status: Npc['initialStatus']): string {
+  return status === 'active' ? '登場中' : '不在・退場';
+}
+
+function knowledgeLabel(state: Npc['knowledge'][number]['knowledge']): string {
+  switch (state) {
+    case 'knows_truth':
+      return '真相を把握';
+    case 'believes_false':
+      return '誤認している';
+    case 'unaware':
+      return '知らない';
+  }
+}
+
+function disclosureLabel(policy: Npc['knowledge'][number]['disclosure']): string {
+  switch (policy) {
+    case 'open':
+      return '正直に話す';
+    case 'withholds':
+      return '伏せている';
+    case 'lies':
+      return '嘘をつく';
+  }
+}
+
 export function compileDesignDocument(
   scenario: ScenarioIR,
   diagnostics: readonly Diagnostic[] = [],
@@ -19,15 +90,29 @@ export function compileDesignDocument(
     counts[diag.severity] += 1;
   }
 
+  const factTitleById = new Map(scenario.investigation.facts.map((fact) => [fact.id, fact.title]));
+  const handoutTitleById = new Map(
+    scenario.investigation.handouts.map((handout) => [handout.id, handout.title]),
+  );
+  const sceneTitleById = new Map(
+    scenario.investigation.scenes.map((scene) => [scene.id, scene.title]),
+  );
+  const blockNumberById = new Map<string, number>();
+  for (const scene of scenario.investigation.scenes) {
+    scene.blocks.forEach((block, index) => {
+      blockNumberById.set(block.blockId, index + 1);
+    });
+  }
+
+  const revisionNumber = scenario.revisionId.replace(/^rev_0*/, '') || '1';
+
   const lines: string[] = [
     `# ${scenario.title} — 設計書・検証チェックシート`,
     '',
-    `- Scenario ID: \`${scenario.id}\``,
-    `- Revision: \`${scenario.revisionId}\``,
-    `- Archetype: \`${scenario.archetype}\``,
-    `- 検証サマリ: Error ${counts.error} / Warning ${counts.warning} / Info ${counts.info}`,
+    `- 版数：第 ${revisionNumber} 版`,
+    `- 検証サマリ：エラー ${counts.error} 件 / 警告 ${counts.warning} 件 / 情報 ${counts.info} 件`,
     '',
-    '## 1. 概要・プリプレイ前提',
+    '## 1. 概要・事前案内',
     '',
     `> ${scenario.preplay.trailer}`,
     '',
@@ -45,15 +130,15 @@ export function compileDesignDocument(
 
   lines.push('## 2. 上流の設計判断履歴（なぜそうしたか）', '');
   if (scenario.decisionGates.length === 0) {
-    lines.push('記録された選択ゲートはまだありません。', '');
+    lines.push('記録された設計判断はまだありません。', '');
   } else {
     for (const gate of scenario.decisionGates) {
       const selected = gate.options.find((opt) => opt.id === gate.selectedOptionId);
-      lines.push(`### [${gate.stage}] ${gate.prompt}`, '');
-      lines.push(`- 採用案: ${selected ? selected.label : (gate.customDirection ?? '未選択')}`);
-      lines.push(`- 決定理由: ${gate.rationale}`);
+      lines.push(`### 【${stageLabel(gate.stage)}】${gate.prompt}`, '');
+      lines.push(`- 採用案：${selected ? selected.label : (gate.customDirection ?? '未選択')}`);
+      lines.push(`- 決定理由：${gate.rationale}`);
       if (selected && selected.tradeoffs.length > 0) {
-        lines.push(`- トレードオフ: ${selected.tradeoffs.join(' / ')}`);
+        lines.push(`- トレードオフ：${selected.tradeoffs.join(' / ')}`);
       }
       lines.push('');
     }
@@ -61,14 +146,14 @@ export function compileDesignDocument(
 
   lines.push('## 3. 構造サマリ', '');
   lines.push(
-    `- シーン数: ${scenario.investigation.scenes.length} / エンディング数: ${scenario.investigation.endings.length} / HO数: ${scenario.investigation.handouts.length} / NPC数: ${scenario.investigation.npcs.length}`,
+    `- シーン数：${scenario.investigation.scenes.length} / エンディング数：${scenario.investigation.endings.length} / HO数：${scenario.investigation.handouts.length} / NPC数：${scenario.investigation.npcs.length}`,
     '',
   );
 
   if (scenario.investigation.handouts.length > 0) {
     lines.push('### ハンドアウト構成', '');
     for (const handout of scenario.investigation.handouts) {
-      lines.push(`- **${handout.title}** (\`${handout.id}\`): ${handout.publicSummary}`);
+      lines.push(`- **${handout.title}**：${handout.publicSummary}`);
     }
     lines.push('');
   }
@@ -76,11 +161,14 @@ export function compileDesignDocument(
   if (scenario.investigation.npcs.length > 0) {
     lines.push('### NPC 知識・開示マトリクス', '');
     for (const npc of scenario.investigation.npcs) {
-      lines.push(`- **${npc.name}** (\`${npc.id}\`, 初期状態: \`${npc.initialStatus}\`)`);
+      lines.push(`- **${npc.name}**（初期状態：${npcStatusLabel(npc.initialStatus)}）`);
       for (const entry of npc.knowledge) {
-        const cover = entry.coverFactId ? ` → 偽事実 \`${entry.coverFactId}\`` : '';
+        const factTitle = factTitleById.get(entry.factId) ?? '未登録の事実';
+        const coverTitle = entry.coverFactId
+          ? ` → 偽情報「${factTitleById.get(entry.coverFactId) ?? '未登録の事実'}」`
+          : '';
         lines.push(
-          `  - \`${entry.factId}\`: 知識=\`${entry.knowledge}\` / 開示=\`${entry.disclosure}\`${cover}`,
+          `  - ${factTitle}：把握＝${knowledgeLabel(entry.knowledge)} / 開示＝${disclosureLabel(entry.disclosure)}${coverTitle}`,
         );
       }
     }
@@ -89,10 +177,11 @@ export function compileDesignDocument(
 
   lines.push('### エンディング分岐', '');
   for (const ending of scenario.investigation.endings) {
-    const scopeLabel = ending.scope.kind === 'global' ? '全体' : `個別 (${ending.scope.handoutId})`;
-    lines.push(
-      `- **${ending.title}** (\`${ending.id}\`, ${scopeLabel}): ${ending.summaryMarkdown}`,
-    );
+    const scopeLabel =
+      ending.scope.kind === 'global'
+        ? '全体'
+        : `個別（${handoutTitleById.get(ending.scope.handoutId) ?? '対象HO'}）`;
+    lines.push(`- **${ending.title}**（${scopeLabel}）：${ending.summaryMarkdown}`);
   }
   lines.push('');
 
@@ -103,13 +192,13 @@ export function compileDesignDocument(
     for (const diag of diagnostics) {
       const box = diag.suppression ? '[x]' : '[ ]';
       lines.push(
-        `- ${box} **[${diag.severity.toUpperCase()}]** \`${diag.category}/${diag.code}\`: ${diag.message}`,
+        `- ${box} **【${severityLabel(diag.severity)}・${categoryLabel(diag.category)}】** ${diag.message}`,
       );
       if (diag.fixHint) {
-        lines.push(`  - 修正ヒント: ${diag.fixHint}`);
+        lines.push(`  - 修正ヒント：${diag.fixHint}`);
       }
       if (diag.suppression) {
-        lines.push(`  - 人間承認理由: ${diag.suppression.reason}`);
+        lines.push(`  - 人間承認理由：${diag.suppression.reason}`);
       }
     }
     lines.push('');
@@ -122,7 +211,10 @@ export function compileDesignDocument(
   } else {
     for (const thread of openThreads) {
       const latest = thread.comments[thread.comments.length - 1];
-      lines.push(`- \`${thread.sceneId}/${thread.blockId}\`: ${latest ? latest.body : ''}`);
+      const sceneTitle = sceneTitleById.get(thread.sceneId) ?? '対象シーン';
+      const blockNumber = blockNumberById.get(thread.blockId);
+      const locationLabel = blockNumber ? `${sceneTitle}・段落 #${blockNumber}` : sceneTitle;
+      lines.push(`- ${locationLabel}：${latest ? latest.body : ''}`);
     }
   }
 
