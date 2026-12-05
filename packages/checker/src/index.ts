@@ -16,6 +16,7 @@ export interface CheckReport {
   readonly revisionId: string;
   readonly reachableSceneIds: readonly string[];
   readonly reachableEndingIds: readonly string[];
+  readonly truncated: boolean;
   readonly handoutMetrics: readonly HandoutSpotlightMetrics[];
   readonly diagnostics: Diagnostic[];
 }
@@ -32,6 +33,7 @@ export function checkScenario(scenario: ScenarioIR, options?: CheckScenarioOptio
     revisionId: scenario.revisionId,
     reachableSceneIds: Array.from(reachability.reachableSceneIds),
     reachableEndingIds: Array.from(reachability.reachableEndingIds),
+    truncated: reachability.truncated,
     handoutMetrics: spotlight.handoutMetrics,
     diagnostics: [
       ...reachability.diagnostics,
@@ -53,7 +55,8 @@ export function formatAgentReport(report: CheckReport): string {
     {
       scenarioId: report.scenarioId,
       revisionId: report.revisionId,
-      passed: counts.error === 0,
+      passed: counts.error === 0 && !report.truncated,
+      truncated: report.truncated,
       counts,
       reachableSceneIds: report.reachableSceneIds,
       reachableEndingIds: report.reachableEndingIds,

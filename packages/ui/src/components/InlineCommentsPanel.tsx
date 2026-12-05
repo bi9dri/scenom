@@ -24,21 +24,18 @@ export function InlineCommentsPanel({
   onToggleThreadStatus,
 }: InlineCommentsPanelProps) {
   const [filter, setFilter] = useState<'selected' | 'open' | 'all'>('selected');
-  const [newCommentBody, setNewCommentBody] = useState('');
+  const [newCommentDrafts, setNewCommentDrafts] = useState<Record<string, string>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
 
-  const blockIndex = new Map<string, { sceneId: string; sceneTitle: string; excerpt: string }>();
+  const sceneTitleByBlockId = new Map<string, string>();
   for (const scene of scenario.investigation.scenes) {
     for (const block of scene.blocks) {
-      blockIndex.set(block.blockId, {
-        sceneId: scene.id,
-        sceneTitle: scene.title,
-        excerpt: block.markdown.slice(0, 64),
-      });
+      sceneTitleByBlockId.set(block.blockId, scene.title);
     }
   }
 
   const openThreadsCount = reviewThreads.filter((thread) => thread.status === 'open').length;
+  const newCommentBody = selectedBlockId ? (newCommentDrafts[selectedBlockId] ?? '') : '';
 
   const displayedThreads =
     filter === 'selected' && selectedBlockId
@@ -57,7 +54,7 @@ export function InlineCommentsPanel({
       return;
     }
     onCreateThread(selectedSceneId, selectedBlockId, trimmed);
-    setNewCommentBody('');
+    setNewCommentDrafts((prev) => ({ ...prev, [selectedBlockId]: '' }));
   };
 
   const handleReplySubmit = (event: React.FormEvent, threadId: string) => {
@@ -125,13 +122,15 @@ export function InlineCommentsPanel({
             id="new-inline-comment"
             rows={3}
             value={newCommentBody}
-            onChange={(event) => setNewCommentBody(event.target.value)}
+            onChange={(event) =>
+              setNewCommentDrafts((prev) => ({ ...prev, [selectedBlockId]: event.target.value }))
+            }
             placeholder="この段落への修正指示や差し戻し意図を入力..."
             className="mt-2 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-stone-900 focus:outline-none"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-[11px] text-stone-500">
-              未解決スレッドはファクトリー差し戻しキューに積まれます
+              未解決スレッドは設計書・チェックシートの差し戻し一覧に反映されます
             </span>
             <button
               type="submit"
@@ -153,7 +152,7 @@ export function InlineCommentsPanel({
           <p className="text-xs text-stone-500">表示対象のコメントスレッドはありません。</p>
         ) : (
           displayedThreads.map((thread) => {
-            const meta = blockIndex.get(thread.blockId);
+            const sceneTitle = sceneTitleByBlockId.get(thread.blockId);
             const draft = replyDrafts[thread.id] ?? '';
 
             return (
@@ -171,7 +170,7 @@ export function InlineCommentsPanel({
                     onClick={() => onSelectBlock(thread.sceneId, thread.blockId)}
                     className="text-left font-medium text-stone-700 hover:underline"
                   >
-                    {meta ? meta.sceneTitle : thread.sceneId} ·{' '}
+                    {sceneTitle ?? thread.sceneId} ·{' '}
                     <code className="font-mono text-[11px]">{thread.blockId}</code>
                   </button>
                   <button
@@ -241,8 +240,8 @@ export function InlineCommentsPanel({
 
       {openThreadsCount > 0 ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-950">
-          未解決コメント <strong>{openThreadsCount} 件</strong>（Milestone 2 の AI
-          ファクトリー接続時にまとめて差し戻し＆再検証を実行できます）
+          未解決コメント <strong>{openThreadsCount} 件</strong>
+          （設計書・チェックシートの差し戻し一覧に自動反映されます）
         </div>
       ) : null}
     </div>

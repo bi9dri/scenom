@@ -96,26 +96,15 @@ export function buildSceneFlowGraph(scenario: ScenarioIR): SceneFlowGraph {
   const initialSet = new Set(scenario.investigation.initialSceneIds);
   const sceneById = new Map(scenario.investigation.scenes.map((scene) => [scene.id, scene]));
 
-  const nodes: SceneFlowNode[] = scenario.investigation.scenes.map((scene) =>
-    scene.phaseLabel !== undefined
-      ? {
-          sceneId: scene.id,
-          title: scene.title,
-          phaseLabel: scene.phaseLabel,
-          trigger: scene.trigger,
-          isInitial: initialSet.has(scene.id),
-          checkCount: scene.checks.length,
-          actionCount: scene.actions.length,
-        }
-      : {
-          sceneId: scene.id,
-          title: scene.title,
-          trigger: scene.trigger,
-          isInitial: initialSet.has(scene.id),
-          checkCount: scene.checks.length,
-          actionCount: scene.actions.length,
-        },
-  );
+  const nodes: SceneFlowNode[] = scenario.investigation.scenes.map((scene) => ({
+    sceneId: scene.id,
+    title: scene.title,
+    ...(scene.phaseLabel !== undefined ? { phaseLabel: scene.phaseLabel } : {}),
+    trigger: scene.trigger,
+    isInitial: initialSet.has(scene.id),
+    checkCount: scene.checks.length,
+    actionCount: scene.actions.length,
+  }));
 
   const edges: SceneFlowEdge[] = [];
   for (const scene of scenario.investigation.scenes) {

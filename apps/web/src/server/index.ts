@@ -22,18 +22,17 @@ app.on(['GET', 'POST'], '/api/auth/*', (c) => {
   return c.get('auth').handler(c.req.raw);
 });
 
-const apiRoutes = app
-  .get('/api/health', (c) => {
-    return c.json({
-      status: 'ok',
-      service: 'scenom',
-    });
-  })
-  .get('/api/fixtures', (c) => {
-    return c.json({
-      fixtures: [minimalOpenInvestigation, handoutSecretsInvestigation],
-    });
+app.get('/api/health', (c) => {
+  return c.json({
+    status: 'ok',
+    service: 'scenom',
   });
+});
 
-export type AppType = typeof apiRoutes;
+app.get('/api/fixtures', (c) => {
+  return c.json({
+    fixtures: [minimalOpenInvestigation, handoutSecretsInvestigation],
+  });
+});
+
 export default app;

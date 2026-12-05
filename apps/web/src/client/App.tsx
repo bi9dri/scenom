@@ -1,12 +1,13 @@
 import { checkScenario } from '@scenom/checker';
 import { compileDesignDocument } from '@scenom/compiler';
-import type {
-  CapabilityProfile,
-  Diagnostic,
-  ProfileBinding,
-  ReviewThread,
-  ScenarioIR,
-  Viewer,
+import {
+  canView,
+  type CapabilityProfile,
+  type Diagnostic,
+  type ProfileBinding,
+  type ReviewThread,
+  type ScenarioIR,
+  type Viewer,
 } from '@scenom/ir';
 import { handoutSecretsInvestigation, minimalOpenInvestigation } from '@scenom/ir/fixtures';
 import {
@@ -25,7 +26,7 @@ import {
   upsertBindingMapping,
   type WorkspaceTab,
 } from '@scenom/ui';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { initialBindingsByScenario, initialPersonalProfile } from './sample-state.js';
 
 const fixtures: readonly ScenarioIR[] = [minimalOpenInvestigation, handoutSecretsInvestigation];
@@ -89,18 +90,31 @@ export function App() {
   const scenario =
     fixtures.find((item) => item.id === selectedScenarioId) ?? minimalOpenInvestigation;
 
-  const binding: ProfileBinding = bindingsByScenario[scenario.id] ?? {
-    scenarioId: scenario.id,
-    profileId: profile.id,
-    mappings: [],
-    npcStatNotes: {},
-    itemRuleNotes: {},
-  };
+  const binding: ProfileBinding = useMemo(
+    () =>
+      bindingsByScenario[scenario.id] ?? {
+        scenarioId: scenario.id,
+        profileId: profile.id,
+        mappings: [],
+        npcStatNotes: {},
+        itemRuleNotes: {},
+      },
+    [bindingsByScenario, scenario.id, profile.id],
+  );
 
-  const reviewThreads = threadsByScenario[scenario.id] ?? [];
-  const checkerReport = checkScenario(scenario, { profile, binding });
+  const reviewThreads = useMemo(
+    () => threadsByScenario[scenario.id] ?? [],
+    [threadsByScenario, scenario.id],
+  );
+  const checkerReport = useMemo(
+    () => checkScenario(scenario, { profile, binding }),
+    [scenario, profile, binding],
+  );
   const diagnostics: readonly Diagnostic[] = checkerReport.diagnostics;
-  const designDocument = compileDesignDocument({ ...scenario, reviewThreads }, diagnostics);
+  const designDocument = useMemo(
+    () => compileDesignDocument({ ...scenario, reviewThreads }, diagnostics),
+    [scenario, reviewThreads, diagnostics],
+  );
 
   const clearHighlights = () => {
     setHighlightedSceneId(null);
@@ -121,11 +135,17 @@ export function App() {
   };
 
   const handleSelectBlock = (sceneId: string, blockId: string) => {
+    const targetBlock = scenario.investigation.scenes
+      .find((scene) => scene.id === sceneId)
+      ?.blocks.find((block) => block.blockId === blockId);
+    if (targetBlock && !canView(targetBlock.visibility, viewer)) {
+      setViewer({ role: 'gm' });
+    }
+    clearHighlights();
     setSelectedSceneId(sceneId);
     setSelectedBlockId(blockId);
     setActiveWorkspaceTab('handbook');
     setActiveInspectorTab('comments');
-    setHighlightedSceneId(null);
     setHighlightedBlockId(blockId);
     scrollToDomId(`block-${blockId}`);
   };
@@ -168,10 +188,19 @@ export function App() {
   };
 
   const handleUpdateMapping = (checkIntentId: string, capabilityId: string | null) => {
-    setBindingsByScenario((prev) => ({
-      ...prev,
-      [scenario.id]: upsertBindingMapping(binding, checkIntentId, capabilityId),
-    }));
+    setBindingsByScenario((prev) => {
+      const currentBinding: ProfileBinding = prev[scenario.id] ?? {
+        scenarioId: scenario.id,
+        profileId: profile.id,
+        mappings: [],
+        npcStatNotes: {},
+        itemRuleNotes: {},
+      };
+      return {
+        ...prev,
+        [scenario.id]: upsertBindingMapping(currentBinding, checkIntentId, capabilityId),
+      };
+    });
   };
 
   const handleAddCapability = (input: {
@@ -192,6 +221,20 @@ export function App() {
     const location = resolveDiagnosticLocation(scenario, diagnostic.target);
     clearHighlights();
     setActiveWorkspaceTab(location.tab);
+
+    if (viewer.role !== 'gm') {
+      const requiresGmForCheckOrNpc =
+        location.checkIntentId !== undefined || location.npcId !== undefined;
+      const targetBlock =
+        location.sceneId && location.blockId
+          ? scenario.investigation.scenes
+              .find((scene) => scene.id === location.sceneId)
+              ?.blocks.find((block) => block.blockId === location.blockId)
+          : undefined;
+      if (requiresGmForCheckOrNpc || (targetBlock && !canView(targetBlock.visibility, viewer))) {
+        setViewer({ role: 'gm' });
+      }
+    }
 
     if (location.sceneId) {
       setHighlightedSceneId(location.sceneId);
@@ -334,7 +377,7 @@ export function App() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="scenom-workspace-grid mx-auto grid max-w-7xl gap-6 px-5 py-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <main>
           <div className="no-print mb-5 border-b border-stone-200">
             <div
@@ -368,6 +411,7 @@ export function App() {
             hidden={activeWorkspaceTab !== 'handbook'}
           >
             <HandbookReader
+              key={scenario.id}
               scenario={scenario}
               viewer={viewer}
               profile={profile}
@@ -387,6 +431,7 @@ export function App() {
             hidden={activeWorkspaceTab !== 'reference'}
           >
             <PreplayReferenceView
+              key={scenario.id}
               scenario={scenario}
               viewer={viewer}
               binding={binding}
@@ -401,6 +446,7 @@ export function App() {
             hidden={activeWorkspaceTab !== 'flow'}
           >
             <SceneFlowAndTrackerView
+              key={scenario.id}
               scenario={scenario}
               highlightedEndingId={highlightedEndingId}
               onSelectScene={handleSelectSceneFromFlow}
@@ -413,6 +459,7 @@ export function App() {
             hidden={activeWorkspaceTab !== 'designDoc'}
           >
             <DesignDocumentView
+              key={scenario.id}
               title={designDocument.title}
               counts={designDocument.counts}
               markdown={designDocument.markdown}
@@ -454,6 +501,7 @@ export function App() {
               hidden={activeInspectorTab !== 'comments'}
             >
               <InlineCommentsPanel
+                key={scenario.id}
                 scenario={scenario}
                 reviewThreads={reviewThreads}
                 selectedSceneId={selectedSceneId}
@@ -471,6 +519,7 @@ export function App() {
               hidden={activeInspectorTab !== 'profile'}
             >
               <ProfileBindingPanel
+                key={scenario.id}
                 scenario={scenario}
                 profile={profile}
                 binding={binding}
@@ -485,6 +534,7 @@ export function App() {
               hidden={activeInspectorTab !== 'diagnostics'}
             >
               <DiagnosticsPanel
+                key={scenario.id}
                 diagnostics={diagnostics}
                 onJumpToDiagnostic={handleJumpToDiagnostic}
               />

@@ -1,9 +1,9 @@
 import type { CapabilityProfile, ProfileBinding } from '@scenom/ir';
 
 export const initialPersonalProfile: CapabilityProfile = {
-  id: 'profile_local_demo',
+  id: 'profile_local_default',
   ownerUserId: 'local_gm',
-  label: '個人用 探索プロファイル（デモ）',
+  label: '個人用 探索プロファイル（ローカル）',
   visibility: 'private',
   capabilities: [
     {

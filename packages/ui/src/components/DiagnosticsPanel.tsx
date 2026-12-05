@@ -22,6 +22,7 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
 
   const errorCount = diagnostics.filter((item) => item.severity === 'error').length;
   const warningCount = diagnostics.filter((item) => item.severity === 'warning').length;
+  const infoCount = diagnostics.filter((item) => item.severity === 'info').length;
   const filtered =
     severityFilter === 'all'
       ? diagnostics
@@ -56,6 +57,15 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
           }`}
         >
           Warning ({warningCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSeverityFilter('info')}
+          className={`rounded-md px-2.5 py-1 font-medium ${
+            severityFilter === 'info' ? 'bg-sky-700 text-white' : 'bg-sky-50 text-sky-900'
+          }`}
+        >
+          Info ({infoCount})
         </button>
       </div>
 

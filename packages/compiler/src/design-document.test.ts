@@ -55,7 +55,14 @@ describe('compileDesignDocument', () => {
       id: 'gate_custom',
       stage: 'tone',
       prompt: 'Choose the pacing rhythm.',
-      options: [],
+      options: [
+        {
+          id: 'opt_fast',
+          label: 'Fast thriller',
+          summary: 'High tempo confrontation.',
+          tradeoffs: ['Less breathing room for intrigue'],
+        },
+      ],
       selectedOptionId: null,
       customDirection: 'Slow-burn paranoid chamber piece',
       rationale: 'Fits the two-handout secret premise.',

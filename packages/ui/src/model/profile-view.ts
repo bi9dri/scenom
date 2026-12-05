@@ -61,20 +61,13 @@ export function resolveCheckDisplay(
     };
   }
 
-  return mapping.note !== undefined
-    ? {
-        status: 'bound',
-        label: capability.name,
-        domain: check.intentDomain,
-        capabilityId: capability.id,
-        note: mapping.note,
-      }
-    : {
-        status: 'bound',
-        label: capability.name,
-        domain: check.intentDomain,
-        capabilityId: capability.id,
-      };
+  return {
+    status: 'bound',
+    label: capability.name,
+    domain: check.intentDomain,
+    capabilityId: capability.id,
+    ...(mapping.note !== undefined ? { note: mapping.note } : {}),
+  };
 }
 
 export function upsertBindingMapping(

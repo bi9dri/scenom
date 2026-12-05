@@ -8,7 +8,6 @@ export interface HandoutSpotlightMetrics {
 
 export interface SpotlightResult {
   readonly handoutMetrics: HandoutSpotlightMetrics[];
-  readonly domainCounts: ReadonlyMap<string, number>;
   readonly diagnostics: Diagnostic[];
 }
 
@@ -118,7 +117,6 @@ export function checkSpotlightBalance(scenario: ScenarioIR): SpotlightResult {
 
   return {
     handoutMetrics,
-    domainCounts,
     diagnostics,
   };
 }

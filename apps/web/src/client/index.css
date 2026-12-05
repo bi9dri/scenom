@@ -59,14 +59,22 @@ li {
     display: none !important;
   }
 
+  .scenom-workspace-grid {
+    display: block !important;
+  }
+
   body {
     background: white;
     color: black;
   }
 
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
   article,
   section {
-    break-inside: avoid;
     box-shadow: none !important;
   }
 }

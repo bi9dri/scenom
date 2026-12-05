@@ -59,7 +59,7 @@ describe('checkEpistemicConsistency', () => {
     });
   });
 
-  it('reports unaware, believes_false, withheld, and lying truth leaks as warnings per oracle A4', () => {
+  it('reports unaware, believes_false, withheld, and lying truth leaks as warnings', () => {
     const scenario = cloneScenario(minimalOpenInvestigation);
     const caretaker = scenario.investigation.npcs[0];
     const courtyard = scenario.investigation.scenes[0];
@@ -114,13 +114,13 @@ describe('checkEpistemicConsistency', () => {
     expect(diagnostics.every((d) => d.severity === 'warning')).toBe(true);
   });
 
-  it('does not warn when revealRequires is satisfiable in the scene', () => {
-    const scenario = cloneScenario(handoutSecretsInvestigation);
-    const room = scenario.investigation.scenes[0];
-    if (!room) {
+  it('requires revealRequires to hold in a state where the speaker is still active', () => {
+    const departedAtReveal = cloneScenario(handoutSecretsInvestigation);
+    const departedRoom = departedAtReveal.investigation.scenes[0];
+    if (!departedRoom) {
       throw new Error('expected scene');
     }
-    room.blocks.push({
+    departedRoom.blocks.push({
       blockId: 'blk_archivist_confession',
       kind: 'dialogue',
       visibility: { scope: 'public' },
@@ -132,10 +132,34 @@ describe('checkEpistemicConsistency', () => {
       referencedDecisionGateIds: [],
     });
 
-    const reach = analyzeReachability(scenario);
-    const diagnostics = checkEpistemicConsistency(scenario, reach);
+    const departedDiagnostics = checkEpistemicConsistency(
+      departedAtReveal,
+      analyzeReachability(departedAtReveal),
+    );
+    expect(departedDiagnostics.find((d) => d.code === 'lying_truth_leaked')?.severity).toBe(
+      'warning',
+    );
 
-    expect(diagnostics.find((d) => d.code === 'lying_truth_leaked')).toBeUndefined();
+    const activeAtReveal = cloneScenario(departedAtReveal);
+    const activeRoom = activeAtReveal.investigation.scenes[0];
+    if (!activeRoom) {
+      throw new Error('expected scene');
+    }
+    activeRoom.actions.push({
+      id: 'act_confront_without_departure',
+      label: 'Corner archivist before departure',
+      requires: { kind: 'hasFact', factId: 'fact_ho2_missing_key' },
+      spotlightHandoutIds: [],
+      effect: {
+        setFlags: ['flag_archivist_confronted'],
+      },
+    });
+
+    const activeDiagnostics = checkEpistemicConsistency(
+      activeAtReveal,
+      analyzeReachability(activeAtReveal),
+    );
+    expect(activeDiagnostics.find((d) => d.code === 'lying_truth_leaked')).toBeUndefined();
   });
 
   it('falls back to initialStatus on unreachable scenes and ignores non-dialogue blocks', () => {

@@ -49,7 +49,7 @@ describe('analyzeReachability', () => {
     expect(endingDiag?.fixHint).toBeTruthy();
   });
 
-  it('reports all-checks-failed deadlock and single-check SPOF as warnings per oracle A3', () => {
+  it('reports all-checks-failed deadlock and single-check SPOF as warnings without emitting errors', () => {
     const fragile = cloneScenario(minimalOpenInvestigation);
     fragile.investigation.endings = [
       {
@@ -110,7 +110,7 @@ describe('analyzeReachability', () => {
     });
   });
 
-  it('enforces immediate forced scene preemption per oracle A2', () => {
+  it('enforces immediate forced scene preemption once entryRequires holds', () => {
     const preempted = cloneScenario(minimalOpenInvestigation);
     const courtyard = preempted.investigation.scenes[0];
     if (!courtyard) {
@@ -142,5 +142,34 @@ describe('analyzeReachability', () => {
     );
 
     expect(unreachable?.severity).toBe('error');
+  });
+
+  it('respects entryRequires on initial scenes', () => {
+    const gatedInitial = cloneScenario(minimalOpenInvestigation);
+    const courtyard = gatedInitial.investigation.scenes[0];
+    if (!courtyard) {
+      throw new Error('expected courtyard scene');
+    }
+    courtyard.entryRequires = { kind: 'hasFlag', flagId: 'flag_never_set' };
+
+    const result = analyzeReachability(gatedInitial);
+
+    expect(result.reachableSceneIds.has('scene_courtyard')).toBe(false);
+    expect(
+      result.diagnostics.some(
+        (d) =>
+          d.code === 'unreachable_scene' &&
+          d.target.kind === 'scene' &&
+          d.target.sceneId === 'scene_courtyard',
+      ),
+    ).toBe(true);
+  });
+
+  it('reports state_space_truncated warning without false unreachable errors when maxStates is exceeded', () => {
+    const result = analyzeReachability(minimalOpenInvestigation, 1);
+
+    expect(result.truncated).toBe(true);
+    expect(result.diagnostics.map((d) => d.code)).toEqual(['state_space_truncated']);
+    expect(result.diagnostics[0]?.severity).toBe('warning');
   });
 });

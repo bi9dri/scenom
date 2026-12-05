@@ -112,4 +112,27 @@ test.describe('ScenoM handbook workspace', () => {
     await page.getByRole('button', { name: 'HO2: Night Watch' }).click();
     await expect(secretBlock).toHaveCount(0);
   });
+
+  test('resets session tracker on scenario switch and preserves manually opened NPC details across re-renders', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    await page.getByRole('tab', { name: 'フロー・卓中メモ' }).click();
+    const firstFactCheckbox = page.getByRole('checkbox').first();
+    await firstFactCheckbox.check();
+    await expect(page.getByText(/取得済み事実 \(1\//)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Ledger of Ash' }).click();
+    await page.getByRole('tab', { name: 'フロー・卓中メモ' }).click();
+    await expect(page.getByText(/取得済み事実 \(0\//)).toBeVisible();
+
+    await page.getByRole('tab', { name: 'プリプレイ・NPC・アイテム' }).click();
+    const npcDetails = page.locator('#npc-npc_archivist');
+    await npcDetails.locator('summary').click();
+    await expect(npcDetails).toHaveAttribute('open', '');
+
+    await page.getByRole('tab', { name: '能力プロファイル' }).click();
+    await expect(npcDetails).toHaveAttribute('open', '');
+  });
 });

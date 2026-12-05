@@ -89,6 +89,30 @@ describe('checkScenario binding, unused elements, and agent report', () => {
     expect(concentration?.category).toBe('binding');
     expect(concentration?.target).toEqual({ kind: 'scenario' });
     expect(concentration?.message).toContain('100%');
+
+    const invalidAndDuplicateBinding: ProfileBinding = {
+      scenarioId: scenario.id,
+      profileId: sampleProfile.id,
+      mappings: [
+        {
+          checkIntentId: 'chk_inspect_workshop',
+          capabilityId: 'cap_deleted',
+          confidence: 'manual',
+        },
+        { checkIntentId: 'chk_force_wedge', capabilityId: 'cap_deleted', confidence: 'manual' },
+        { checkIntentId: 'chk_force_wedge', capabilityId: 'cap_deleted', confidence: 'manual' },
+        { checkIntentId: 'chk_third_visual', capabilityId: 'cap_deleted', confidence: 'manual' },
+      ],
+      npcStatNotes: {},
+      itemRuleNotes: {},
+    };
+    const invalidReport = checkScenario(scenario, {
+      profile: sampleProfile,
+      binding: invalidAndDuplicateBinding,
+    });
+    expect(invalidReport.diagnostics.some((d) => d.code === 'capability_concentration')).toBe(
+      false,
+    );
   });
 
   it('reports truly unused entities as info while respecting flavor tags and nested condition/effect references', () => {

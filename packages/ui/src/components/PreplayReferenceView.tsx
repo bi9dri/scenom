@@ -123,7 +123,7 @@ export function PreplayReferenceView({
                 <details
                   key={npc.id}
                   id={`npc-${npc.id}`}
-                  open={isHighlighted}
+                  open={isHighlighted || undefined}
                   className={`scenom-disclosure rounded-lg border ${
                     isHighlighted
                       ? 'border-amber-500 bg-amber-50/50'

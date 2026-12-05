@@ -8,7 +8,7 @@ import type {
   Viewer,
 } from '@scenom/ir';
 import { canView } from '@scenom/ir';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { resolveCheckDisplay } from '../model/profile-view.js';
 import { countOpenThreadsByBlock } from '../model/review-threads.js';
 
@@ -90,14 +90,26 @@ export function HandbookReader({
   onSelectBlock,
 }: HandbookReaderProps) {
   const [copiedBlockId, setCopiedBlockId] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openThreadCounts = countOpenThreadsByBlock(reviewThreads);
   const npcNames = new Map(scenario.investigation.npcs.map((npc) => [npc.id, npc.name]));
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const copySecretText = async (blockId: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedBlockId(blockId);
-      setTimeout(() => {
+      if (copyTimerRef.current !== null) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
         setCopiedBlockId((current) => (current === blockId ? null : current));
       }, 1800);
     } catch {

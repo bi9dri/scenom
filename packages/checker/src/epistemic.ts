@@ -72,14 +72,14 @@ export function checkEpistemicConsistency(
           continue;
         }
 
+        const revealRequires = entry.revealRequires;
         const revealSatisfiable =
-          entry.revealRequires === undefined
-            ? false
-            : statesInScene.some(
-                (state) =>
-                  entry.revealRequires !== undefined &&
-                  evaluateCondition(entry.revealRequires, state),
-              );
+          revealRequires !== undefined &&
+          statesInScene.some(
+            (state) =>
+              state.npcStatuses.get(npc.id) === 'active' &&
+              evaluateCondition(revealRequires, state),
+          );
 
         if (entry.disclosure === 'withholds' && !revealSatisfiable) {
           diagnostics.push({

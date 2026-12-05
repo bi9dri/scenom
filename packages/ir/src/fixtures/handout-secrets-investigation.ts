@@ -8,7 +8,8 @@ export const handoutSecretsInvestigation: ScenarioIR = {
   archetype: 'investigation',
   preplay: {
     trailer: 'Two specialists are summoned to a burning archive with different briefings.',
-    summary: 'A short handout-based investigation testing secret handouts and deceptive NPCs.',
+    summary:
+      'An external auditor and a night watch officer investigate a missing ledger inside a smoke-filled archive while navigating conflicting briefings.',
     playerCountRange: { min: 2, max: 2 },
     estimatedMinutes: 90,
     characterCreationNotes: ['HO1 and HO2 know each other professionally.'],

@@ -21,7 +21,7 @@ interface BfsOptions {
   readonly forcedFailCheckId?: string;
 }
 
-export interface BfsOutcome {
+interface BfsOutcome {
   readonly reachableSceneIds: ReadonlySet<string>;
   readonly reachableEndingIds: ReadonlySet<string>;
   readonly statesAtScene: ReadonlyMap<string, WorldState[]>;
@@ -32,6 +32,7 @@ export interface ReachabilityResult {
   readonly reachableSceneIds: ReadonlySet<string>;
   readonly reachableEndingIds: ReadonlySet<string>;
   readonly statesAtScene: ReadonlyMap<string, WorldState[]>;
+  readonly truncated: boolean;
   readonly diagnostics: Diagnostic[];
 }
 
@@ -103,6 +104,9 @@ function exploreStateSpace(scenario: ScenarioIR, options: BfsOptions): BfsOutcom
   for (const initialSceneId of scenario.investigation.initialSceneIds) {
     const scene = sceneById.get(initialSceneId);
     if (!scene) {
+      continue;
+    }
+    if (scene.entryRequires && !evaluateCondition(scene.entryRequires, initialWorld)) {
       continue;
     }
     const worldAfterEnter = enterScene(initialWorld, scene);
@@ -261,6 +265,27 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
     failAllChecks: false,
   });
 
+  if (fullRun.truncated) {
+    diagnostics.push({
+      id: 'reach_state_space_truncated',
+      code: 'state_space_truncated',
+      category: 'reachability',
+      severity: 'warning',
+      message: `状態空間の探索が上限（${maxStates} 状態）に達したため、到達性解析を打ち切りました。`,
+      fixHint:
+        'maxStates を増やすか、独立したフラグ・判定の組み合わせをフェーズ単位で整理してください。',
+      target: { kind: 'scenario' },
+    });
+
+    return {
+      reachableSceneIds: fullRun.reachableSceneIds,
+      reachableEndingIds: fullRun.reachableEndingIds,
+      statesAtScene: fullRun.statesAtScene,
+      truncated: true,
+      diagnostics,
+    };
+  }
+
   for (const scene of scenario.investigation.scenes) {
     if (!fullRun.reachableSceneIds.has(scene.id)) {
       diagnostics.push({
@@ -294,7 +319,11 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
     failAllChecks: true,
   });
 
-  if (fullRun.reachableEndingIds.size > 0 && allFailRun.reachableEndingIds.size === 0) {
+  if (
+    !allFailRun.truncated &&
+    fullRun.reachableEndingIds.size > 0 &&
+    allFailRun.reachableEndingIds.size === 0
+  ) {
     diagnostics.push({
       id: 'reach_all_fail_deadlock',
       code: 'deadlock_on_all_checks_failed',
@@ -314,6 +343,9 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
         failAllChecks: false,
         forcedFailCheckId: check.id,
       });
+      if (spofRun.truncated) {
+        continue;
+      }
 
       const lockedEndings = Array.from(fullRun.reachableEndingIds).filter(
         (endingId) => !spofRun.reachableEndingIds.has(endingId),
@@ -351,6 +383,7 @@ export function analyzeReachability(scenario: ScenarioIR, maxStates = 4096): Rea
     reachableSceneIds: fullRun.reachableSceneIds,
     reachableEndingIds: fullRun.reachableEndingIds,
     statesAtScene: fullRun.statesAtScene,
+    truncated: false,
     diagnostics,
   };
 }

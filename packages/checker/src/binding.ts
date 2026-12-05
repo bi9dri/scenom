@@ -61,17 +61,28 @@ export function checkProfileBinding(
     }
   }
 
+  const validCapabilityIds = profile
+    ? new Set(profile.capabilities.map((cap) => cap.id))
+    : undefined;
+  const effectiveMappingByCheck = new Map<string, string | null>();
+  for (const mapping of binding.mappings) {
+    if (!checkToScene.has(mapping.checkIntentId)) {
+      continue;
+    }
+    effectiveMappingByCheck.set(mapping.checkIntentId, mapping.capabilityId);
+  }
+
   const validBoundCounts = new Map<string, number>();
   let totalBound = 0;
-  for (const mapping of binding.mappings) {
-    if (mapping.capabilityId === null || !checkToScene.has(mapping.checkIntentId)) {
+  for (const capabilityId of effectiveMappingByCheck.values()) {
+    if (capabilityId === null) {
+      continue;
+    }
+    if (validCapabilityIds && !validCapabilityIds.has(capabilityId)) {
       continue;
     }
     totalBound += 1;
-    validBoundCounts.set(
-      mapping.capabilityId,
-      (validBoundCounts.get(mapping.capabilityId) ?? 0) + 1,
-    );
+    validBoundCounts.set(capabilityId, (validBoundCounts.get(capabilityId) ?? 0) + 1);
   }
 
   if (totalBound >= 3) {
