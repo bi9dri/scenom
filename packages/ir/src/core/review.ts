@@ -5,7 +5,7 @@ export const ReviewCommentSchema = z.object({
   id: NonEmptyIdSchema,
   author: z.enum(['human', 'factory']),
   body: z.string().trim().min(1),
-  createdAt: z.string().datetime(),
+  createdAt: z.iso.datetime(),
 });
 export type ReviewComment = z.infer<typeof ReviewCommentSchema>;
 
