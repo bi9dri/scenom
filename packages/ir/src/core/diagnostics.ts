@@ -24,7 +24,7 @@ export type DiagnosticTarget = z.infer<typeof DiagnosticTargetSchema>;
 
 export const DiagnosticSuppressionSchema = z.object({
   reason: z.string().trim().min(1),
-  acceptedAt: z.string().datetime(),
+  acceptedAt: z.iso.datetime(),
 });
 export type DiagnosticSuppression = z.infer<typeof DiagnosticSuppressionSchema>;
 

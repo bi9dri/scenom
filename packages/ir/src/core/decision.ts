@@ -17,6 +17,6 @@ export const DecisionGateRecordSchema = z.object({
   selectedOptionId: NonEmptyIdSchema.nullable(),
   customDirection: z.string().optional(),
   rationale: z.string(),
-  decidedAt: z.string().datetime(),
+  decidedAt: z.iso.datetime(),
 });
 export type DecisionGateRecord = z.infer<typeof DecisionGateRecordSchema>;
