@@ -130,7 +130,7 @@ export function HandbookReader({
                 </h2>
               </div>
 
-              {scene.entryRequires ? (
+              {viewer.role === 'gm' && scene.entryRequires ? (
                 <div className="rounded-md bg-stone-100 px-2.5 py-1 text-xs text-stone-700">
                   <span className="font-semibold text-stone-500">発生・入場条件：</span>
                   <span>{formatConditionHuman(scene.entryRequires, scenario)}</span>

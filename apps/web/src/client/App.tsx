@@ -112,8 +112,8 @@ export function App() {
   );
   const diagnostics: readonly Diagnostic[] = checkerReport.diagnostics;
   const designDocument = useMemo(
-    () => compileDesignDocument({ ...scenario, reviewThreads }, diagnostics),
-    [scenario, reviewThreads, diagnostics],
+    () => compileDesignDocument({ ...scenario, reviewThreads }, diagnostics, viewer),
+    [scenario, reviewThreads, diagnostics, viewer],
   );
 
   const clearHighlights = () => {
@@ -448,6 +448,7 @@ export function App() {
             <SceneFlowAndTrackerView
               key={scenario.id}
               scenario={scenario}
+              viewer={viewer}
               highlightedEndingId={highlightedEndingId}
               onSelectScene={handleSelectSceneFromFlow}
             />
@@ -463,6 +464,7 @@ export function App() {
               title={designDocument.title}
               counts={designDocument.counts}
               markdown={designDocument.markdown}
+              viewer={viewer}
             />
           </div>
         </main>
@@ -536,6 +538,7 @@ export function App() {
               <DiagnosticsPanel
                 key={scenario.id}
                 diagnostics={diagnostics}
+                viewer={viewer}
                 onJumpToDiagnostic={handleJumpToDiagnostic}
               />
             </div>

@@ -113,6 +113,47 @@ test.describe('ScenoM handbook workspace', () => {
     await expect(secretBlock).toHaveCount(0);
   });
 
+  test('isolates GM spoilers, hidden checks, and HO1-only endings across Flow, DesignDoc, and Diagnostics in PL and HO2 modes', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: '灰の台帳' }).click();
+
+    for (const viewpointLabel of ['PL（公開のみ）', 'HO2：夜間警備担当']) {
+      await page.getByRole('button', { name: viewpointLabel }).click();
+
+      await page.getByRole('tab', { name: 'フロー・卓中メモ' }).click();
+      const flowPanel = page.getByRole('tabpanel', { name: 'フロー・卓中メモ' });
+      await expect(flowPanel).toContainText('GM 視点に切り替えると表示されます');
+      await expect(flowPanel).not.toContainText('監査人の極秘追伸');
+      await expect(flowPanel).not.toContainText('台帳の回収');
+      await expect(flowPanel).not.toContainText('司書が隠した台帳');
+      await expect(flowPanel).not.toContainText('極秘の監査要請');
+      await expect(flowPanel).not.toContainText('取得済み事実');
+      await expect(flowPanel).not.toContainText('判定 1件');
+
+      await page.getByRole('tab', { name: '設計書・チェックシート' }).click();
+      const docPanel = page.getByRole('region', { name: '設計書・検証チェックシート' });
+      await expect(docPanel).toContainText('GM 視点に切り替えると表示されます');
+      await expect(docPanel).not.toContainText('NPC 知識・開示マトリクス');
+      await expect(docPanel).not.toContainText('司書・黒澤');
+      await expect(docPanel).not.toContainText('監査人の極秘追伸');
+      await expect(docPanel).not.toContainText('焦げた余白メモに書かれた監査用略号を読み解く');
+
+      await page.getByRole('tab', { name: '検証レポート' }).click();
+      const diagPanel = page.getByRole('tabpanel', { name: '検証レポート' });
+      await expect(diagPanel).toContainText('GM 視点に切り替えると表示されます');
+      await expect(diagPanel).not.toContainText('焦げた余白メモに書かれた監査用略号を読み解く');
+      await expect(diagPanel).not.toContainText('監査人の極秘追伸');
+    }
+
+    await page.getByRole('button', { name: 'GM（全情報）' }).click();
+    await page.getByRole('tab', { name: 'フロー・卓中メモ' }).click();
+    const gmFlowPanel = page.getByRole('tabpanel', { name: 'フロー・卓中メモ' });
+    await expect(gmFlowPanel).toContainText('監査人の極秘追伸');
+    await expect(gmFlowPanel).toContainText('取得済み事実');
+  });
+
   test('resets session tracker on scenario switch and preserves manually opened NPC details across re-renders', async ({
     page,
   }) => {

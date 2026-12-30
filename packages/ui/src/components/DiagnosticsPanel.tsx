@@ -1,9 +1,11 @@
-import type { Diagnostic, DiagnosticSeverity } from '@scenom/ir';
+import type { Diagnostic, DiagnosticSeverity, Viewer } from '@scenom/ir';
 import { useState } from 'react';
 import { formatDiagnosticCategory, formatDiagnosticSeverity } from '../model/labels.js';
+import { filterDiagnosticsForViewer } from '../model/navigation.js';
 
 export interface DiagnosticsPanelProps {
   readonly diagnostics: readonly Diagnostic[];
+  readonly viewer?: Viewer;
   readonly onJumpToDiagnostic: (diagnostic: Diagnostic) => void;
 }
 
@@ -18,16 +20,29 @@ function severityBadgeClass(severity: DiagnosticSeverity): string {
   }
 }
 
-export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: DiagnosticsPanelProps) {
+export function DiagnosticsPanel({
+  diagnostics,
+  viewer = { role: 'gm' },
+  onJumpToDiagnostic,
+}: DiagnosticsPanelProps) {
   const [severityFilter, setSeverityFilter] = useState<'all' | DiagnosticSeverity>('all');
 
-  const errorCount = diagnostics.filter((item) => item.severity === 'error').length;
-  const warningCount = diagnostics.filter((item) => item.severity === 'warning').length;
-  const infoCount = diagnostics.filter((item) => item.severity === 'info').length;
+  if (viewer.role !== 'gm') {
+    return (
+      <p className="rounded-lg border border-dashed border-stone-200 p-4 text-xs text-stone-500">
+        検証レポートは GM 視点に切り替えると表示されます。
+      </p>
+    );
+  }
+
+  const visibleDiagnostics = filterDiagnosticsForViewer(diagnostics, viewer);
+  const errorCount = visibleDiagnostics.filter((item) => item.severity === 'error').length;
+  const warningCount = visibleDiagnostics.filter((item) => item.severity === 'warning').length;
+  const infoCount = visibleDiagnostics.filter((item) => item.severity === 'info').length;
   const filtered =
     severityFilter === 'all'
-      ? diagnostics
-      : diagnostics.filter((item) => item.severity === severityFilter);
+      ? visibleDiagnostics
+      : visibleDiagnostics.filter((item) => item.severity === severityFilter);
 
   return (
     <div className="space-y-4">
@@ -39,7 +54,7 @@ export function DiagnosticsPanel({ diagnostics, onJumpToDiagnostic }: Diagnostic
             severityFilter === 'all' ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-700'
           }`}
         >
-          すべて ({diagnostics.length})
+          すべて ({visibleDiagnostics.length})
         </button>
         <button
           type="button"

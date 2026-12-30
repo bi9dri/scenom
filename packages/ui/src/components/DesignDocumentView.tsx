@@ -1,3 +1,4 @@
+import type { Viewer } from '@scenom/ir';
 import { useEffect, useRef, useState } from 'react';
 
 export interface DesignDocumentViewProps {
@@ -8,9 +9,15 @@ export interface DesignDocumentViewProps {
     readonly info: number;
   };
   readonly markdown: string;
+  readonly viewer?: Viewer;
 }
 
-export function DesignDocumentView({ title, counts, markdown }: DesignDocumentViewProps) {
+export function DesignDocumentView({
+  title,
+  counts,
+  markdown,
+  viewer = { role: 'gm' },
+}: DesignDocumentViewProps) {
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -21,6 +28,23 @@ export function DesignDocumentView({ title, counts, markdown }: DesignDocumentVi
       }
     };
   }, []);
+
+  if (viewer.role !== 'gm') {
+    return (
+      <section
+        aria-label="設計書・検証チェックシート"
+        className="space-y-4 rounded-xl border border-stone-200 bg-white p-6 shadow-xs"
+      >
+        <header className="border-b border-stone-200 pb-4">
+          <p className="text-xs font-semibold text-stone-500">設計書・検証チェックシート</p>
+          <h2 className="mt-1 text-lg font-bold text-stone-900">{title}</h2>
+        </header>
+        <p className="rounded-lg border border-dashed border-stone-200 p-4 text-xs text-stone-500">
+          設計書・検証チェックシートは GM 視点に切り替えると表示されます。
+        </p>
+      </section>
+    );
+  }
 
   const handleCopy = async () => {
     try {
