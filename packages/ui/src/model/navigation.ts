@@ -1,4 +1,10 @@
-import type { DiagnosticTarget, ScenarioIR } from '@scenom/ir';
+import {
+  canView,
+  type Diagnostic,
+  type DiagnosticTarget,
+  type ScenarioIR,
+  type Viewer,
+} from '@scenom/ir';
 
 export type WorkspaceTab = 'handbook' | 'reference' | 'flow' | 'designDoc';
 
@@ -92,22 +98,31 @@ export interface SceneFlowGraph {
   readonly edges: SceneFlowEdge[];
 }
 
-export function buildSceneFlowGraph(scenario: ScenarioIR): SceneFlowGraph {
+export function buildSceneFlowGraph(
+  scenario: ScenarioIR,
+  viewer: Viewer = { role: 'gm' },
+): SceneFlowGraph {
+  const isGm = viewer.role === 'gm';
   const initialSet = new Set(scenario.investigation.initialSceneIds);
-  const sceneById = new Map(scenario.investigation.scenes.map((scene) => [scene.id, scene]));
+  const visibleScenes = isGm
+    ? scenario.investigation.scenes
+    : scenario.investigation.scenes.filter((scene) =>
+        scene.blocks.some((block) => canView(block.visibility, viewer)),
+      );
+  const sceneById = new Map(visibleScenes.map((scene) => [scene.id, scene]));
 
-  const nodes: SceneFlowNode[] = scenario.investigation.scenes.map((scene) => ({
+  const nodes: SceneFlowNode[] = visibleScenes.map((scene) => ({
     sceneId: scene.id,
     title: scene.title,
     ...(scene.phaseLabel !== undefined ? { phaseLabel: scene.phaseLabel } : {}),
     trigger: scene.trigger,
     isInitial: initialSet.has(scene.id),
-    checkCount: scene.checks.length,
-    actionCount: scene.actions.length,
+    checkCount: isGm ? scene.checks.length : 0,
+    actionCount: isGm ? scene.actions.length : 0,
   }));
 
   const edges: SceneFlowEdge[] = [];
-  for (const scene of scenario.investigation.scenes) {
+  for (const scene of visibleScenes) {
     for (const nextId of scene.nextSceneIds) {
       const target = sceneById.get(nextId);
       if (!target) {
@@ -122,4 +137,11 @@ export function buildSceneFlowGraph(scenario: ScenarioIR): SceneFlowGraph {
   }
 
   return { nodes, edges };
+}
+
+export function filterDiagnosticsForViewer(
+  diagnostics: readonly Diagnostic[],
+  viewer: Viewer,
+): readonly Diagnostic[] {
+  return viewer.role === 'gm' ? diagnostics : [];
 }

@@ -95,4 +95,62 @@ describe('compileDesignDocument', () => {
     expect(doc.markdown).toContain('未解決の差し戻しコメントはありません。');
     expect(doc.markdown).not.toContain('解決済みコメント。');
   });
+
+  it('omits GM-only rationale, NPC knowledge, endings, diagnostics, and comments for PL and HO viewers', () => {
+    const diagnostics: Diagnostic[] = [
+      {
+        id: 'd_check',
+        code: 'unbound_check_intent',
+        category: 'binding',
+        severity: 'warning',
+        message: '判定「焦げた余白メモに書かれた監査用略号を読み解く」が未割当です。',
+        target: {
+          kind: 'check',
+          sceneId: 'scene_reading_room',
+          checkIntentId: 'chk_read_margin_note',
+        },
+      },
+      {
+        id: 'd_ending',
+        code: 'single_check_failure_locks_ending',
+        category: 'reachability',
+        severity: 'warning',
+        message: 'エンディング「監査人の極秘追伸」が到達不能になる可能性があります。',
+        target: { kind: 'ending', endingId: 'end_ho1_quiet_report' },
+      },
+    ];
+
+    const openDocPl = compileDesignDocument(minimalOpenInvestigation, diagnostics, {
+      role: 'player',
+    });
+    expect(openDocPl.counts).toEqual({ error: 0, warning: 0, info: 0 });
+    expect(openDocPl.markdown).toContain(minimalOpenInvestigation.preplay.trailer);
+    expect(openDocPl.markdown).toContain('GM 視点に切り替えると表示されます');
+    expect(openDocPl.markdown).not.toContain('共鳴障壁と音叉による解除ギミック');
+    expect(openDocPl.markdown).not.toContain('NPC 知識・開示マトリクス');
+    expect(openDocPl.markdown).not.toContain('夜明けの鐘が鳴る');
+    expect(openDocPl.markdown).not.toContain('焦げた余白メモに書かれた監査用略号を読み解く');
+    expect(openDocPl.markdown).not.toContain(
+      '雪の夜の不気味な静けさがもう少し際立つ描写にしたい。',
+    );
+
+    for (const viewer of [
+      { role: 'player' as const },
+      { role: 'player' as const, handoutId: 'ho_1' },
+      { role: 'player' as const, handoutId: 'ho_2' },
+    ]) {
+      const hoDoc = compileDesignDocument(handoutSecretsInvestigation, diagnostics, viewer);
+      expect(hoDoc.counts).toEqual({ error: 0, warning: 0, info: 0 });
+      expect(hoDoc.markdown).toContain('HO1：外部監査人');
+      expect(hoDoc.markdown).toContain('HO2：夜間警備担当');
+      expect(hoDoc.markdown).toContain('GM 視点に切り替えると表示されます');
+      expect(hoDoc.markdown).not.toContain('NPC 知識・開示マトリクス');
+      expect(hoDoc.markdown).not.toContain('司書・黒澤');
+      expect(hoDoc.markdown).not.toContain('司書が隠した台帳');
+      expect(hoDoc.markdown).not.toContain('漏電火災という弁明');
+      expect(hoDoc.markdown).not.toContain('台帳の回収');
+      expect(hoDoc.markdown).not.toContain('監査人の極秘追伸');
+      expect(hoDoc.markdown).not.toContain('焦げた余白メモに書かれた監査用略号を読み解く');
+    }
+  });
 });

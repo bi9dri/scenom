@@ -1,4 +1,4 @@
-import type { Diagnostic, DiagnosticSeverity, Npc, ScenarioIR } from '@scenom/ir';
+import type { Diagnostic, DiagnosticSeverity, Npc, ScenarioIR, Viewer } from '@scenom/ir';
 
 export interface DesignDocumentArtifact {
   readonly title: string;
@@ -84,7 +84,51 @@ function disclosureLabel(policy: Npc['knowledge'][number]['disclosure']): string
 export function compileDesignDocument(
   scenario: ScenarioIR,
   diagnostics: readonly Diagnostic[] = [],
+  viewer: Viewer = { role: 'gm' },
 ): DesignDocumentArtifact {
+  const revisionNumber = scenario.revisionId.replace(/^rev_0*/, '') || '1';
+
+  if (viewer.role !== 'gm') {
+    const publicLines: string[] = [
+      `# ${scenario.title} — 設計書・検証チェックシート`,
+      '',
+      `- 版数：第 ${revisionNumber} 版`,
+      '',
+      '## 1. 概要・事前案内',
+      '',
+      `> ${scenario.preplay.trailer}`,
+      '',
+      scenario.preplay.summary,
+      '',
+    ];
+
+    if (scenario.preplay.characterCreationNotes.length > 0) {
+      publicLines.push('### キャラクター作成の前提・注意事項', '');
+      for (const note of scenario.preplay.characterCreationNotes) {
+        publicLines.push(`- ${note}`);
+      }
+      publicLines.push('');
+    }
+
+    if (scenario.investigation.handouts.length > 0) {
+      publicLines.push('### ハンドアウト構成', '');
+      for (const handout of scenario.investigation.handouts) {
+        publicLines.push(`- **${handout.title}**：${handout.publicSummary}`);
+      }
+      publicLines.push('');
+    }
+
+    publicLines.push(
+      '設計判断履歴・NPC 知識マトリクス・エンディング分岐・検証チェックシート・差し戻しコメントは GM 視点に切り替えると表示されます。',
+    );
+
+    return {
+      title: scenario.title,
+      counts: { error: 0, warning: 0, info: 0 },
+      markdown: publicLines.join('\n'),
+    };
+  }
+
   const counts = { error: 0, warning: 0, info: 0 };
   for (const diag of diagnostics) {
     counts[diag.severity] += 1;
@@ -103,8 +147,6 @@ export function compileDesignDocument(
       blockNumberById.set(block.blockId, index + 1);
     });
   }
-
-  const revisionNumber = scenario.revisionId.replace(/^rev_0*/, '') || '1';
 
   const lines: string[] = [
     `# ${scenario.title} — 設計書・検証チェックシート`,
