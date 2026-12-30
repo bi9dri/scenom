@@ -79,4 +79,33 @@ describe('ProfileBindingSchema and helpers', () => {
   it('finds mappings pointing to capability ids absent from the profile', () => {
     expect(findInvalidCapabilityMappings(sampleProfile, binding)).toEqual(['chk_3']);
   });
+
+  it('rejects duplicate checkIntentId entries within the same profile binding', () => {
+    const duplicateBinding: ProfileBinding = {
+      ...binding,
+      mappings: [
+        { checkIntentId: 'chk_1', capabilityId: 'cap_visual', confidence: 'manual' },
+        { checkIntentId: 'chk_1', capabilityId: 'cap_social', confidence: 'manual' },
+      ],
+    };
+    const parsed = ProfileBindingSchema.safeParse(duplicateBinding);
+    expect(parsed.success).toBe(false);
+    if (parsed.success) {
+      throw new Error('expected duplicate checkIntentId to fail validation');
+    }
+    expect(parsed.error.issues[0]?.path).toEqual(['mappings', 1, 'checkIntentId']);
+  });
+
+  it('deduplicates and applies last-wins semantics in findInvalidCapabilityMappings', () => {
+    const duplicatedInvalid: ProfileBinding = {
+      ...binding,
+      mappings: [
+        { checkIntentId: 'chk_1', capabilityId: 'cap_deleted', confidence: 'manual' },
+        { checkIntentId: 'chk_1', capabilityId: 'cap_deleted', confidence: 'manual' },
+        { checkIntentId: 'chk_2', capabilityId: 'cap_deleted', confidence: 'manual' },
+        { checkIntentId: 'chk_2', capabilityId: 'cap_visual', confidence: 'manual' },
+      ],
+    };
+    expect(findInvalidCapabilityMappings(sampleProfile, duplicatedInvalid)).toEqual(['chk_1']);
+  });
 });

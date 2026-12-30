@@ -113,6 +113,10 @@ describe('checkScenario binding, unused elements, and agent report', () => {
     expect(invalidReport.diagnostics.some((d) => d.code === 'capability_concentration')).toBe(
       false,
     );
+    const invalidIds = invalidReport.diagnostics
+      .filter((d) => d.code === 'invalid_capability_mapping')
+      .map((d) => d.id);
+    expect(new Set(invalidIds).size).toBe(invalidIds.length);
   });
 
   it('reports truly unused entities as info while respecting flavor tags and nested condition/effect references', () => {

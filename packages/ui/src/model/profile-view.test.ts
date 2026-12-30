@@ -103,6 +103,26 @@ describe('resolveCheckDisplay', () => {
       capabilityId: 'cap_missing',
     });
   });
+
+  it('uses the last mapping when duplicate checkIntentId entries exist', () => {
+    const duplicateBinding: ProfileBinding = {
+      scenarioId: 'sc_1',
+      profileId: 'prof_1',
+      mappings: [
+        { checkIntentId: 'chk_1', capabilityId: 'cap_missing', confidence: 'manual' },
+        { checkIntentId: 'chk_1', capabilityId: 'cap_observe', confidence: 'manual' },
+      ],
+      npcStatNotes: {},
+      itemRuleNotes: {},
+    };
+
+    expect(resolveCheckDisplay(sampleCheck, sampleProfile, duplicateBinding)).toEqual({
+      status: 'bound',
+      label: 'Keen Sight',
+      domain: 'perception.visual',
+      capabilityId: 'cap_observe',
+    });
+  });
 });
 
 describe('upsertBindingMapping', () => {

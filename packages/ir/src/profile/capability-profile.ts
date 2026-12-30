@@ -40,13 +40,27 @@ export const CheckBindingMappingSchema = z.object({
 });
 export type CheckBindingMapping = z.infer<typeof CheckBindingMappingSchema>;
 
-export const ProfileBindingSchema = z.object({
-  scenarioId: NonEmptyIdSchema,
-  profileId: NonEmptyIdSchema,
-  mappings: z.array(CheckBindingMappingSchema),
-  npcStatNotes: z.record(NonEmptyIdSchema, z.string()),
-  itemRuleNotes: z.record(NonEmptyIdSchema, z.string()),
-});
+export const ProfileBindingSchema = z
+  .object({
+    scenarioId: NonEmptyIdSchema,
+    profileId: NonEmptyIdSchema,
+    mappings: z.array(CheckBindingMappingSchema),
+    npcStatNotes: z.record(NonEmptyIdSchema, z.string()),
+    itemRuleNotes: z.record(NonEmptyIdSchema, z.string()),
+  })
+  .superRefine((binding, ctx) => {
+    const seen = new Set<string>();
+    binding.mappings.forEach((mapping, index) => {
+      if (seen.has(mapping.checkIntentId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['mappings', index, 'checkIntentId'],
+          message: `重複する判定の割当があります: ${mapping.checkIntentId}`,
+        });
+      }
+      seen.add(mapping.checkIntentId);
+    });
+  });
 export type ProfileBinding = z.infer<typeof ProfileBindingSchema>;
 
 export function findUnboundIntentIds(
@@ -68,10 +82,14 @@ export function findInvalidCapabilityMappings(
   binding: ProfileBinding,
 ): string[] {
   const validCapabilityIds = new Set(profile.capabilities.map((cap) => cap.id));
-  const invalid: string[] = [];
+  const effective = new Map<string, string | null>();
   for (const mapping of binding.mappings) {
-    if (mapping.capabilityId !== null && !validCapabilityIds.has(mapping.capabilityId)) {
-      invalid.push(mapping.checkIntentId);
+    effective.set(mapping.checkIntentId, mapping.capabilityId);
+  }
+  const invalid: string[] = [];
+  for (const [checkIntentId, capabilityId] of effective.entries()) {
+    if (capabilityId !== null && !validCapabilityIds.has(capabilityId)) {
+      invalid.push(checkIntentId);
     }
   }
   return invalid;
