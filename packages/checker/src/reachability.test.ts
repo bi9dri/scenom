@@ -172,4 +172,69 @@ describe('analyzeReachability', () => {
     expect(result.diagnostics.map((d) => d.code)).toEqual(['state_space_truncated']);
     expect(result.diagnostics[0]?.severity).toBe('warning');
   });
+
+  it('distinguishes states whose entity ids contain commas or pipes', () => {
+    const scenario = cloneScenario(minimalOpenInvestigation);
+    scenario.investigation.facts.push(
+      {
+        id: 'a,b',
+        title: 'Combined',
+        detail: 'Single fact with comma in id.',
+        truthStatus: 'true',
+        tags: [],
+      },
+      {
+        id: 'a',
+        title: 'Part A',
+        detail: 'First part.',
+        truthStatus: 'true',
+        tags: [],
+      },
+      {
+        id: 'b',
+        title: 'Part B',
+        detail: 'Second part.',
+        truthStatus: 'true',
+        tags: [],
+      },
+    );
+    const courtyard = scenario.investigation.scenes[0];
+    if (!courtyard) {
+      throw new Error('expected courtyard scene');
+    }
+    courtyard.actions.push(
+      {
+        id: 'act_grant_combined',
+        label: 'Grant combined fact',
+        effect: { grantFacts: ['a,b'] },
+        spotlightHandoutIds: [],
+      },
+      {
+        id: 'act_grant_split',
+        label: 'Grant split facts',
+        requires: { kind: 'not', condition: { kind: 'hasFact', factId: 'a,b' } },
+        effect: { grantFacts: ['a', 'b'] },
+        spotlightHandoutIds: [],
+      },
+    );
+    scenario.investigation.endings.push({
+      id: 'end_requires_split_a',
+      title: 'Split Ending',
+      scope: { kind: 'global' },
+      requires: { kind: 'hasFact', factId: 'a' },
+      summaryMarkdown: 'Reachable only when fact a is granted.',
+    });
+
+    const result = analyzeReachability(scenario);
+
+    expect(result.reachableEndingIds.has('end_requires_split_a')).toBe(true);
+    expect(
+      result.diagnostics.some(
+        (d) =>
+          d.code === 'unreachable_ending' &&
+          d.target.kind === 'ending' &&
+          d.target.endingId === 'end_requires_split_a',
+      ),
+    ).toBe(false);
+  });
 });

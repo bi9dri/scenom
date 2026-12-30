@@ -41,7 +41,7 @@ export function resolveCheckDisplay(
     };
   }
 
-  const mapping = binding.mappings.find((item) => item.checkIntentId === check.id);
+  const mapping = binding.mappings.findLast((item) => item.checkIntentId === check.id);
   if (!mapping || mapping.capabilityId === null) {
     return {
       status: 'unbound',

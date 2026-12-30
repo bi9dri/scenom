@@ -36,26 +36,25 @@ export interface ReachabilityResult {
   readonly diagnostics: Diagnostic[];
 }
 
-function serializeSet(set: ReadonlySet<string>): string {
-  return Array.from(set).toSorted().join(',');
+function sortSet(set: ReadonlySet<string>): string[] {
+  return Array.from(set).toSorted();
 }
 
 function serializeState(state: ExplorationState): string {
-  const npcPart = Array.from(state.world.npcStatuses.entries())
-    .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(([id, status]) => `${id}:${status}`)
-    .join(',');
+  const npcEntries = Array.from(state.world.npcStatuses.entries()).toSorted(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  );
 
-  return [
+  return JSON.stringify([
     state.currentSceneId,
-    serializeSet(state.world.facts),
-    serializeSet(state.world.flags),
-    serializeSet(state.world.items),
-    serializeSet(state.world.visitedScenes),
-    npcPart,
-    serializeSet(state.attemptedChecks),
-    serializeSet(state.firedForcedScenes),
-  ].join('|');
+    sortSet(state.world.facts),
+    sortSet(state.world.flags),
+    sortSet(state.world.items),
+    sortSet(state.world.visitedScenes),
+    npcEntries,
+    sortSet(state.attemptedChecks),
+    sortSet(state.firedForcedScenes),
+  ]);
 }
 
 function enterScene(world: WorldState, scene: Scene): WorldState {
